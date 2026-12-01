@@ -100,6 +100,11 @@ The images from this repository get built and published whenever one of the foll
 - The base image is updated (a new version of the image referred to by the [`FROM`](https://docs.docker.com/engine/reference/builder/#from) statement).
 - According to the schedule defined in the [pipeline yaml](eng/pipelines/dotnet-buildtools-prereqs-official.yml).
 
+PR image builds use the same `dotnet-public-npm` feed as official builds, without
+credentials, so npm package updates (including Renovate) fail validation while
+the required packages are quarantined or otherwise unavailable from that feed.
+Local builds retain the npm registry defaults specified in each Dockerfile.
+
 ## How to identify the image digest
 
 The images from this repo are being [rebuilt continuously](#when-do-images-get-built).
