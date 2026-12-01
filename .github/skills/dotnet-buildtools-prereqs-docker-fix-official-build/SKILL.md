@@ -51,7 +51,7 @@ Do not ask for an additional confirmation for those actions. Never force-push.
   - URL: `https://dev.azure.com/dnceng/internal/_build?definitionId=1529&_a=summary`
   - YAML: `eng\pipelines\dotnet-buildtools-prereqs-unofficial.yml`
   - Has no automatic trigger and is intended for branch validation.
-  - Explicitly applies `Permissive,CFSClean,CFSClean2,CFSClean3`.
+  - Explicitly applies `CFSClean,CFSClean2,CFSClean3,LinuxDistroRepos`.
   - When `noCache` is enabled, `imageBuilder.pathArgs` must select the affected images so the pipeline does not rebuild the entire repository.
 - **Azure DevOps repository URL:** `https://dnceng@dev.azure.com/dnceng/internal/_git/dotnet-dotnet-buildtools-prereqs-docker`
 - **GitHub repository:** `dotnet/dotnet-buildtools-prereqs-docker`
