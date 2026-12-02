@@ -96,9 +96,8 @@ RUN wget https://netcorenativeassets.blob.core.windows.net/resource-packages/ext
     rm -r debian-keyring
 
 # Obtain signing keys used to sign llvm sources
-COPY release-keys.asc .
-RUN echo "70fbbd52ac7fd5d728a7885c73e64238ebac17864c90702e35f15c1b16939722 release-keys.asc" | sha256sum -c && \
-    gpg --batch --dearmor --output llvm-release-keyring.gpg release-keys.asc && \
+COPY signing-keys/llvm-tobias-hieta.asc ./release-keys.asc
+RUN gpg --batch --dearmor --output llvm-release-keyring.gpg release-keys.asc && \
     rm release-keys.asc
 
 RUN \

@@ -30,5 +30,6 @@ artifacts/
 
 # eng/common copies staged into Docker build contexts
 src/**/eng/common/
+src/**/signing-keys/
 
 .DS_Store

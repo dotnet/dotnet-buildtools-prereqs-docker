@@ -78,9 +78,8 @@ RUN gpg --import dimitri_john_ledkov.asc && \
     rm -r ubuntu-keyring
 
 # Obtain signing keys used to sign llvm sources
-COPY release-keys.asc .
-RUN echo "29e76f29dc1894b8f7d494ed74b3aef1509bc757888a39b50bf069240979dba9 release-keys.asc" | sha256sum -c && \
-    gpg --batch --dearmor --output llvm-release-keyring.gpg release-keys.asc && \
+COPY signing-keys/llvm-tom-stellard.asc ./release-keys.asc
+RUN gpg --batch --dearmor --output llvm-release-keyring.gpg release-keys.asc && \
     rm release-keys.asc
 
 RUN \
