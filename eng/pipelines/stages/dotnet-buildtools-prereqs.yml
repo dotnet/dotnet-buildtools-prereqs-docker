@@ -28,7 +28,10 @@ stages:
       - powershell: $(repoRoot)/eng/Stage-EngCommon.ps1
         displayName: Copy eng/common to build dirs
         condition: eq(variables['Agent.OS'], 'Linux')
+      customGenerateMatrixInitSteps:
+      - template: /eng/pipelines/steps/check-signing-key-changes.yml@self
       customBuildInitSteps:
+      - template: /eng/pipelines/steps/check-signing-key-changes.yml@self
       - ${{ if eq(variables['System.TeamProject'], 'internal') }}:
         - template: /eng/pipelines/steps/pip-authenticate.yml@self
         - template: /eng/pipelines/steps/set-base-image-override-options.yml@self

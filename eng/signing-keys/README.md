@@ -16,6 +16,26 @@ adds no security over not checking the signature at all.
 A checked-in key is a pin. The build trusts exactly the key that was reviewed, and
 changing that trust requires a pull request.
 
+### Why not download the key and check its hash in the Dockerfile
+
+A Dockerfile could download the key and compare it with a SHA-256 value written in
+the Dockerfile. That is also a pin, and the security of the two patterns is the same:
+either way, the build trusts only the key that was reviewed.
+
+The difference is the workflow around the pin. Checked-in key files are easier to
+audit, and pull request review is part of that audit:
+
+- **A hard boundary.** A key changes only when a file in a `signing-keys/` directory
+  changes. Those directories have their own code owners and their own checks, so a
+  change of trust is a visible event in review and cannot pass as one edited line
+  among many in a Dockerfile.
+- **An inventory.** The keys this repository trusts are the `.asc` files in it. A
+  supply chain audit lists them with one file search. Hashes and URLs spread across
+  Dockerfiles have to be found, downloaded and matched up first.
+
+It is also simpler. Every key is handled the same way, and a Dockerfile only copies a
+key and uses it.
+
 ## The build fails when a key changes
 
 When an upstream project rotates its key or changes its release signer, signature
@@ -261,14 +281,19 @@ The tests in `SigningKeyTests` check that:
 
 ### When a key change is built
 
-A pull request that changes a key or a hash file builds all images, so the change is
-tested against every image that uses the key before it merges.
+A build normally rebuilds an image only when its Dockerfile or its base image has
+changed. A key is neither, so the pipelines check for key changes themselves: a build
+whose commit changes a key or a hash file builds all images.
 
-After the merge, the official pipeline rebuilds an image only when its Dockerfile or
-its base image has changed. A pull request that changes a key and no Dockerfile does
-not cause a rebuild on its own. The images pick up the new key in the next scheduled
-build, which rebuilds everything, or sooner if the official pipeline is queued with
-`noCache` set to `true`.
+- A pull request that changes a key is tested against every image before it merges.
+- After the merge, the official pipeline rebuilds and publishes all images with the
+  new key.
+
+The check compares the commit being built with its first parent. A squash merge or a
+merge commit always satisfies this. With a rebase merge, the key change is detected
+only if it is in the last commit. If it is missed, queue the official pipeline with
+`noCache` set to `true`, or wait for the next scheduled build, which rebuilds
+everything.
 
 ### Running the tests
 
