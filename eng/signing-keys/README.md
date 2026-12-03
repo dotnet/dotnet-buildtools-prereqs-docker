@@ -22,17 +22,39 @@ When an upstream project rotates its key or changes its release signer, signatur
 verification fails and the image stops building. This is intended. Some keys rotate
 on a schedule (Kitware replaces its APT key annually), so expect it.
 
-When verification fails:
+Start with the **first error** in the build log.
 
-1. Do not replace the key just to make the build pass.
-2. Find the upstream announcement of the rotation or the new signer.
-3. Obtain the new key and confirm its fingerprint against a source that is
-   independent of the download, such as the announcement or the project's website.
-4. Update the `.asc` file, its `.asc.sha256` file and the list below in the same pull
-   request, and link the announcement.
+| First error | What to do |
+| --- | --- |
+| Staging reports a missing key, missing hash file, or checksum mismatch | Check the path and diff for the named key and its sidecar. Restore the reviewed files for an accidental edit. For an intentional update, confirm the key as described below before regenerating the checksum. |
+| A downloaded archive or detached signature fails its pinned SHA-256 check, or GPG reports a bad signature | Check that the archive and signature are the exact pair published for the pinned release. Investigate changed or damaged downloads before editing a trust anchor. |
+| GPG or APT reports a missing public key or an expired signing key | Identify the release or feed in the failing Dockerfile. Check the upstream policy linked in the inventory for a signer change, renewal, or rotation. |
 
-If there is no announcement, treat the failure as a possible compromise of the
-download and investigate before changing anything.
+For a confirmed key update:
+
+1. Establish the expected **full primary fingerprint** from the upstream project or
+   signer announcement, independently of the key download. If you cannot establish
+   which key should sign the release, stop and investigate.
+2. Download the candidate key from the **Download** link in the inventory below.
+   For a new signer on the Ubuntu keyserver, replace the fingerprint in the lookup
+   URL with the confirmed new fingerprint. Inspect the download with
+   `gpg --show-keys --with-fingerprint candidate.asc` and compare the full fingerprint.
+   For LLVM, extract the individual signer from the bundle as shown below.
+3. Verify the artifact that failed. For a detached signature, use the candidate key
+   in a temporary directory and run the same verification as the Dockerfile:
+
+   ```sh
+   gpg --dearmor --output candidate.gpg candidate.asc
+   gpgv --keyring ./candidate.gpg archive.tar.xz.sig archive.tar.xz
+   ```
+
+   Substitute the actual filenames. The FreeBSD images use the same key for both
+   libmd and libbsd, so verify both pinned releases. For APT keys, the consuming
+   image's `apt-get update` checks the signed metadata for its configured feed.
+4. Update the key in each lifecycle directory that uses the new signer, or in
+   `eng/signing-keys/` for a shared key. Regenerate its [hash file](#hash-files),
+   update the inventory, and link the upstream confirmation in the PR. Key changes
+   trigger the full image PR build. Check that the consuming image builds pass.
 
 ## Where keys live
 
@@ -74,6 +96,7 @@ Each entry links to the key and to the upstream policy for it, where one is publ
 copy per directory that uses it, and only one example is linked.
 
 - **Microsoft package repositories** — [`eng/signing-keys/microsoft.asc`](./microsoft.asc)
+  - Download: [microsoft.asc](https://packages.microsoft.com/keys/microsoft.asc) or [microsoft-2025.asc](https://packages.microsoft.com/keys/microsoft-2025.asc), according to the feed policy below.
   - Fingerprint: `BC52 8686 B50D 79E3 39D3 721C EB3E 94AD BE12 29CF`
   - Copies: one, shared by all images.
   - Policy: [Linux package repository for Microsoft software](https://learn.microsoft.com/en-us/linux/packages)
@@ -82,6 +105,7 @@ copy per directory that uses it, and only one example is linked.
     with `microsoft-2025.asc`, which must be added here as a second key before an
     image uses one of them.
 - **LLVM releases** — [`src/azurelinux/3.0/net11.0/signing-keys/llvm-release-key.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/llvm-release-key.asc)
+  - Download: [LLVM release key bundle](https://releases.llvm.org/release-keys.asc). See [Extracting an LLVM signer](#extracting-an-llvm-signer).
   - Fingerprints: `474E 2231 6ABF 4785 A88C 6E8E A2C7 94A9 8641 9D8A` (Tom Stellard;
     Azure Linux 3.0 `net8.0` and `net10.0`),
     `FFB3 3689 80F3 E6BB 5737 145A 316C 56D0 64CA CBA5` (Douglas Yung; Azure Linux 3.0
@@ -98,11 +122,13 @@ copy per directory that uses it, and only one example is linked.
     a new signer is announced on LLVM Discourse, as
     [Douglas Yung was](https://discourse.llvm.org/t/release-managers-for-the-upcoming-21-1-3-and-21-1-4/88316).
 - **libbsd and libmd releases** — [`src/azurelinux/3.0/net11.0/signing-keys/libbsd-release-key.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/libbsd-release-key.asc)
+  - Download: [libbsd maintainer key from the Ubuntu keyserver](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x4F3E74F436050C10F5696574B972BF3EA4AE57A3).
   - Fingerprint: `4F3E 74F4 3605 0C10 F569 6574 B972 BF3E A4AE 57A3`
   - Copies: one, in the only directory that builds the FreeBSD cross images.
   - Policy: the [libbsd website](https://libbsd.freedesktop.org/wiki/) states that
     releases are signed by the current maintainer and publishes the fingerprint.
 - **Ubuntu keyring checksums** — [`src/azurelinux/3.0/net11.0/signing-keys/dimitri_john_ledkov.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/dimitri_john_ledkov.asc)
+  - Download: [Dimitri John Ledkov’s key from the Ubuntu keyserver](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x10613B9B21177FF0378081BABD8205930270C1A5).
   - Fingerprint: `1061 3B9B 2117 7FF0 3780 81BA BD82 0593 0270 C1A5`
   - Copies: one per .NET version directory that has a `crossdeps-builder` image. All copies
     hold the same key.
@@ -110,12 +136,29 @@ copy per directory that uses it, and only one example is linked.
     `SHA512SUMS.txt.asc` of the pinned `ubuntu-keyring` package, so it changes only
     when that package version is updated.
 - **Kitware APT repository** — [`src/ubuntu/22.04/signing-keys/kitware-archive-key.asc`](../../src/ubuntu/22.04/signing-keys/kitware-archive-key.asc)
+  - Download: [current Kitware archive key](https://apt.kitware.com/keys/kitware-archive-latest.asc).
   - Fingerprint: `4DBE BE3E EC96 E7B8 C6EC 5BE9 9E92 FDC6 C5B9 BA75`
   - Copies: one.
   - Policy: the [Kitware APT repository](https://apt.kitware.com/) page publishes the
     current fingerprint. Kitware replaces the key annually.
 
 Update this list when a key is added, removed or replaced.
+
+### Extracting an LLVM signer
+
+In a temporary working directory, set `fingerprint` to the independently confirmed
+full primary fingerprint for the pinned LLVM release. Import the upstream bundle
+into a fresh keyring and export only that signer:
+
+```sh
+curl -fsSLo release-keys.asc https://releases.llvm.org/release-keys.asc
+mkdir -m 700 gnupg
+gpg --homedir ./gnupg --batch --import release-keys.asc
+gpg --homedir ./gnupg --armor --export "$fingerprint" > candidate.asc
+gpg --show-keys --with-fingerprint candidate.asc
+```
+
+Confirm the output lists exactly the expected primary key before verifying the tarball.
 
 ## Hash files
 
