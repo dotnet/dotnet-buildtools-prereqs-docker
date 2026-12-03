@@ -22,20 +22,24 @@ When an upstream project rotates its key or changes its release signer, signatur
 verification fails and the image stops building. This is intended. Some keys rotate
 on a schedule (Kitware replaces its APT key annually), so expect it.
 
+Do not replace a key just to make the build pass. If upstream has not announced a
+key rotation or a new signer, treat the failure as a possible compromise of the
+download and investigate before changing anything.
+
 Start with the **first error** in the build log.
 
 | First error | What to do |
 | --- | --- |
-| Staging reports a missing key, missing hash file, or checksum mismatch | Check the path and diff for the named key and its sidecar. Restore the reviewed files for an accidental edit. For an intentional update, confirm the key as described below before regenerating the checksum. |
+| Staging reports a missing key, missing hash file, or a key that does not match its hash file | Check the path and diff for the named key and its hash file. Restore the reviewed files for an accidental edit. For an intentional update, confirm the key as described below before regenerating the hash file. |
 | A downloaded archive or detached signature fails its pinned SHA-256 check, or GPG reports a bad signature | Check that the archive and signature are the exact pair published for the pinned release. Investigate changed or damaged downloads before editing a trust anchor. |
-| GPG or APT reports a missing public key or an expired signing key | Identify the release or feed in the failing Dockerfile. Check the upstream policy linked in the inventory for a signer change, renewal, or rotation. |
+| GPG or APT reports a missing public key or an expired signing key | Identify the release or feed in the failing Dockerfile. Check the upstream policy linked in [Keys in this repository](#keys-in-this-repository) for a signer change, renewal, or rotation. |
 
 For a confirmed key update:
 
 1. Establish the expected **full primary fingerprint** from the upstream project or
    signer announcement, independently of the key download. If you cannot establish
    which key should sign the release, stop and investigate.
-2. Download the candidate key from the **Download** link in the inventory below.
+2. Download the candidate key from the **Download** link in [Keys in this repository](#keys-in-this-repository).
    For a new signer on the Ubuntu keyserver, replace the fingerprint in the lookup
    URL with the confirmed new fingerprint. Inspect the download with
    `gpg --show-keys --with-fingerprint candidate.asc` and compare the full fingerprint.
@@ -53,7 +57,7 @@ For a confirmed key update:
    image's `apt-get update` checks the signed metadata for its configured feed.
 4. Update the key in each lifecycle directory that uses the new signer, or in
    `eng/signing-keys/` for a shared key. Regenerate its [hash file](#hash-files),
-   update the inventory, and link the upstream confirmation in the PR. Key changes
+   update the list of keys, and link the upstream confirmation in the PR. Key changes
    trigger the full image PR build. Check that the consuming image builds pass.
 
 ## Where keys live
@@ -128,7 +132,7 @@ copy per directory that uses it, and only one example is linked.
   - Policy: the [libbsd website](https://libbsd.freedesktop.org/wiki/) states that
     releases are signed by the current maintainer and publishes the fingerprint.
 - **Ubuntu keyring checksums** — [`src/azurelinux/3.0/net11.0/signing-keys/dimitri_john_ledkov.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/dimitri_john_ledkov.asc)
-  - Download: [Dimitri John Ledkov’s key from the Ubuntu keyserver](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x10613B9B21177FF0378081BABD8205930270C1A5).
+  - Download: [Dimitri John Ledkov's key from the Ubuntu keyserver](https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x10613B9B21177FF0378081BABD8205930270C1A5).
   - Fingerprint: `1061 3B9B 2117 7FF0 3780 81BA BD82 0593 0270 C1A5`
   - Copies: one per .NET version directory that has a `crossdeps-builder` image. All copies
     hold the same key.
@@ -148,13 +152,14 @@ Update this list when a key is added, removed or replaced.
 
 In a temporary working directory, set `fingerprint` to the independently confirmed
 full primary fingerprint for the pinned LLVM release. Import the upstream bundle
-into a fresh keyring and export only that signer:
+into a fresh keyring and export only that signer. `export-minimal` leaves out
+signatures that other people have made on the key, which keeps the file small:
 
 ```sh
 curl -fsSLo release-keys.asc https://releases.llvm.org/release-keys.asc
 mkdir -m 700 gnupg
 gpg --homedir ./gnupg --batch --import release-keys.asc
-gpg --homedir ./gnupg --armor --export "$fingerprint" > candidate.asc
+gpg --homedir ./gnupg --armor --export-options export-minimal --export "$fingerprint" > candidate.asc
 gpg --show-keys --with-fingerprint candidate.asc
 ```
 
