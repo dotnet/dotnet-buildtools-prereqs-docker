@@ -6,6 +6,8 @@ pr:
   paths:
     include:
     - src/*
+    - eng/signing-keys/*.asc
+    - eng/signing-keys/*.asc.sha256
 
 variables:
 - template: variables/common.yml
@@ -30,6 +32,10 @@ stages:
         name: NetCore-Public-XL
         demands: ImageOverride -equals build.ubuntu.2204.amd64.open
         os: linux
+      customGenerateMatrixInitSteps:
+      - template: /eng/pipelines/steps/check-signing-key-changes.yml@self
+      customBuildInitSteps:
+      - template: /eng/pipelines/steps/check-signing-key-changes.yml@self
       customPreImageBuilderBuildSteps:
       - powershell: $(repoRoot)/eng/Stage-EngCommon.ps1
         displayName: Copy eng/common to build dirs

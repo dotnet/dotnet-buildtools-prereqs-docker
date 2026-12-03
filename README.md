@@ -46,6 +46,14 @@ There will be a need for modifying existing Dockerfiles or creating new ones.
 For example, when a new Linux distribution/version needs to be supported, a corresponding Dockerfile will need to be created.
 The following steps are a guideline for modifying/creating Dockerfiles.
 
+### Signing keys
+
+Signing keys are checked in to the repository and must not be downloaded by Dockerfiles
+or build scripts. See [eng/signing-keys/README.md](./eng/signing-keys/README.md) for
+where keys live, how to use one in a Dockerfile, and what to do when a key changes.
+
+### Dockerfile changes
+
 1. Edit Dockerfiles
     - Add/Update the Dockerfile(s)
     - If new Dockerfile(s) were added:

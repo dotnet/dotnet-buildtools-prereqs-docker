@@ -53,3 +53,8 @@ src/**/helix/ @dotnet/dnceng @dotnet/dotnet-docker-reviewers
 src/**/cross*/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
 src/**/webassembly*/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
 
+### Signing trust anchors ###
+# Listed last so that these owners are requested for every key change.
+# See eng/signing-keys/README.md
+src/**/signing-keys/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
+eng/signing-keys/ @dotnet/dnceng @dotnet/source-build @dotnet/dotnet-docker-reviewers

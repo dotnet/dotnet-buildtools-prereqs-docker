@@ -6,6 +6,7 @@ parameters:
   publicProjectName: null
   linuxAmdBuildJobTimeout: 60
   linuxArmBuildJobTimeout: 60
+  customGenerateMatrixInitSteps: []
   customBuildInitSteps: []
   customPreImageBuilderBuildSteps: []
   customCopyBaseImagesInitSteps: []
@@ -32,6 +33,7 @@ stages:
     linuxAmdBuildJobTimeout: ${{ parameters.linuxAmdBuildJobTimeout }}
     linuxArmBuildJobTimeout: ${{ parameters.linuxArmBuildJobTimeout }}
 
+    customGenerateMatrixInitSteps: ${{ parameters.customGenerateMatrixInitSteps }}
     customBuildInitSteps: ${{ parameters.customBuildInitSteps }}
     customPreImageBuilderBuildSteps: ${{ parameters.customPreImageBuilderBuildSteps }}
     customCopyBaseImagesInitSteps: ${{ parameters.customCopyBaseImagesInitSteps }}

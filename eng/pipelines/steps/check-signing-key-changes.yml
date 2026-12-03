@@ -1,0 +1,17 @@
+steps:
+- powershell: |
+    # Builds all images when the commit being built changes a signing key or a hash file.
+    # HEAD is the merge commit in a pull request build and the pushed commit otherwise. Its
+    # first parent is the revision of the target branch before the change.
+    git -C "$(repoRoot)" diff --quiet --no-renames HEAD^1 HEAD -- ':(glob)src/**/signing-keys/*.asc' ':(glob)src/**/signing-keys/*.asc.sha256' 'eng/signing-keys/*.asc' 'eng/signing-keys/*.asc.sha256'
+    if ($LASTEXITCODE -ne 0) {
+      if ($LASTEXITCODE -eq 1) {
+        Write-Host "Signing keys changed. Running the full image build."
+      } else {
+        Write-Warning "Could not compare signing keys with the previous revision. Running the full image build."
+      }
+      Write-Host "##vso[task.setvariable variable=pipelineDisabledCache]true"
+      Write-Host "##vso[task.setvariable variable=imageBuilder.pathArgs]--path '*'"
+    }
+    exit 0
+  displayName: Check signing keys for full image build

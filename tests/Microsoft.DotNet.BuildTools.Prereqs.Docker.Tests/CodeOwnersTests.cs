@@ -47,8 +47,8 @@ public class CodeOwnersTests
     [Fact]
     public void PathsAreUsed()
     {
-        var dockerfiles = GetDockerfilePaths();
-        var unusedEntries = codeOwnerEntries.Where(e => !dockerfiles.Any(f => e.Pattern.IsMatch(f))).ToArray();
+        var ownedFiles = GetDockerfilePaths().Concat(GetSigningKeyPaths()).ToArray();
+        var unusedEntries = codeOwnerEntries.Where(e => !ownedFiles.Any(f => e.Pattern.IsMatch(f))).ToArray();
 
         if (unusedEntries.Any())
         {
@@ -66,6 +66,18 @@ public class CodeOwnersTests
         if (filesWithoutOwner.Any())
         {
             Assert.Fail($"The following Dockerfiles do not have an owner:{Environment.NewLine}" +
+                string.Join(Environment.NewLine, filesWithoutOwner));
+        }
+    }
+
+    [Fact]
+    public void SigningKeysHaveOwners()
+    {
+        var filesWithoutOwner = GetSigningKeyPaths().Where(f => !codeOwnerEntries.Any(e => e.Pattern.IsMatch(f))).ToArray();
+
+        if (filesWithoutOwner.Any())
+        {
+            Assert.Fail($"The following signing keys do not have an owner:{Environment.NewLine}" +
                 string.Join(Environment.NewLine, filesWithoutOwner));
         }
     }
@@ -109,6 +121,8 @@ public class CodeOwnersTests
         Directory.GetFiles(Config.SrcDirectory, "Dockerfile", SearchOption.AllDirectories)
             .Select(f => f.Replace("\\", "/")
             .Substring(Config.RepoDirectory.Length));
+
+    private static IEnumerable<string> GetSigningKeyPaths() => SigningKeyTests.GetSigningKeyPaths();
 
     private void ReadCodeOwnersFile()
     {
