@@ -1,0 +1,16 @@
+steps:
+- powershell: |
+    # Azure checks out the PR merge commit. Its first parent is the target revision.
+    git -C "$(repoRoot)" diff --quiet --no-renames HEAD^1 HEAD -- ':(glob)src/**/signing-keys/*.asc' ':(glob)src/**/signing-keys/*.asc.sha256' 'eng/signing-keys/*.asc' 'eng/signing-keys/*.asc.sha256'
+    if ($LASTEXITCODE -ne 0) {
+      if ($LASTEXITCODE -eq 1) {
+        Write-Host "Signing keys changed. Running the full image build."
+      } else {
+        Write-Warning "Could not compare signing keys with the target revision. Running the full image build."
+      }
+      Write-Host "##vso[task.setvariable variable=pipelineDisabledCache]true"
+      Write-Host "##vso[task.setvariable variable=imageBuilder.pathArgs]--path '*'"
+    }
+    exit 0
+  displayName: Check signing keys for full image build
+  condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
