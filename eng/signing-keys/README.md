@@ -149,8 +149,7 @@ A Docker build can only read files in its build context, which is the Dockerfile
 directory. `eng/Stage-EngCommon.ps1` copies each referenced key into a `.signing-keys/`
 directory in that context. For each key it uses the nearest `signing-keys/` directory
 at or above the Dockerfile that has the key, and otherwise `eng/signing-keys/`. It
-fails if the key is not found or does not match its hash file, so every image build
-checks the keys it uses.
+fails if a key is not found or does not match its hash file.
 
 `build.ps1` and the image pipelines run the staging script. For a direct `docker build`,
 run `pwsh ./eng/Stage-EngCommon.ps1` first and `pwsh ./eng/Stage-EngCommon.ps1 -Clean`
@@ -159,9 +158,26 @@ afterward. The `.signing-keys/` directories are ignored by git; edit the keys in
 
 ## Validation
 
-`eng/Stage-EngCommon.ps1` checks each key against its hash file before every image
-build, as described above. The tests in `SigningKeyTests` run on every pull request
-and check that:
+Keys are checked in two places:
+
+- Every image build, in pull request, official and scheduled pipeline runs and in
+  `build.ps1`, runs `eng/Stage-EngCommon.ps1` before it builds anything. The script
+  checks every key that any Dockerfile references against its hash file.
+- Every pull request runs the tests in `SigningKeyTests`.
+
+The staging script checks all referenced keys, not only the keys of the images being
+built. A key that does not match its hash file therefore fails every image build in
+the repository: a bad key in an Ubuntu directory stops the Azure Linux images from
+building, and the reverse. This is intended. A key that does not match its hash file
+means that a trust anchor was changed without review or by accident, and that is a
+reason to stop all builds until someone has looked at it. The cost is small, because
+the check takes milliseconds and the fix is a one-line change once the key is confirmed.
+
+This applies only to a key that disagrees with its hash file. When an upstream project
+rotates its key, only the images that verify against that key fail, as described in
+[The build fails when a key changes](#the-build-fails-when-a-key-changes).
+
+The tests in `SigningKeyTests` check that:
 
 - every key is in a `signing-keys/` directory
 - every key has a hash file that matches it, and every hash file has a key
