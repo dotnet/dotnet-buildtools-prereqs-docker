@@ -4,6 +4,8 @@ The Dockerfiles in this repository download sources and packages and check their
 signatures. A signature check is only as trustworthy as the key it is checked against,
 so the keys are checked in to this repository and are never downloaded during a build.
 
+> Software supply chain attacks make for a bad day; builds broken by failed checksums do not.
+
 ## Why keys are checked in
 
 A key that is fetched during the build is chosen by whoever controls the download at
@@ -84,8 +86,8 @@ copy per directory that uses it, and only one example is linked.
   - Policy: [How To Release LLVM To The Public](https://llvm.org/docs/HowToReleaseLLVM.html)
     states that the release manager signs the tarballs. Release managers change
     between and sometimes within release series, so expect a different key when the
-    LLVM version is updated. Most keys are published in
-    [`release-keys.asc`](https://github.com/llvm/www-releases/blob/main/release-keys.asc);
+    LLVM version is updated. The keys are published in
+    [`release-keys.asc`](https://releases.llvm.org/release-keys.asc);
     a new signer is announced on LLVM Discourse, as
     [Douglas Yung was](https://discourse.llvm.org/t/release-managers-for-the-upcoming-21-1-3-and-21-1-4/88316).
 - **libbsd and libmd releases** — [`src/azurelinux/3.0/net11.0/signing-keys/libbsd-release-key.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/libbsd-release-key.asc)
