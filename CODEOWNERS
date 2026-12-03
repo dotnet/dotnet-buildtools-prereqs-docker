@@ -54,16 +54,7 @@ src/**/cross*/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
 src/**/webassembly*/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
 
 ### Signing trust anchors ###
-# LLVM 16/20: Tom Stellard, 474E22316ABF4785A88C6E8EA2C794A986419D8A
-# Source: https://github.com/llvm/www-releases/blob/main/release-keys.asc
-eng/signing-keys/llvm-tom-stellard.asc @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
-# LLVM 22: Douglas Yung, FFB3368980F3E6BB5737145A316C56D064CACBA5
-# New release signer: https://discourse.llvm.org/t/release-managers-for-the-upcoming-21-1-3-and-21-1-4/88316
-# Key: https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xFFB3368980F3E6BB5737145A316C56D064CACBA5
-eng/signing-keys/llvm-douglas-yung.asc @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
-# LLVM 23: Tobias Hieta, D574BD5D1D0E98895E3BF90044F2485E45D59042
-# Source: https://github.com/llvm/www-releases/blob/main/release-keys.asc
-eng/signing-keys/llvm-tobias-hieta.asc @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
-# libbsd and libmd: Guillem Jover, 4F3E74F436050C10F5696574B972BF3EA4AE57A3
-# Source: https://libbsd.freedesktop.org/wiki/
-eng/signing-keys/libbsd-guillem-jover.asc @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
+# Listed last so that these owners are requested for every key change.
+# Each key's fingerprint and provenance are recorded in its .asc.fingerprint file.
+src/**/*.asc* @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
+eng/signing-keys/ @dotnet/dnceng @dotnet/source-build @dotnet/dotnet-docker-reviewers

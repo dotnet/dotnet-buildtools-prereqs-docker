@@ -1,0 +1,5 @@
+# Kitware APT repository signing key (apt.kitware.com): Kitware Apt Archive Automatic Signing Key (2026)
+# Source: https://apt.kitware.com/keys/kitware-archive-latest.asc
+# Kitware replaces this key annually. When apt-get update rejects the repository signature,
+# confirm the rotation at https://apt.kitware.com/ and update the key and this file together.
+4DBEBE3EEC96E7B8C6EC5BE99E92FDC6C5B9BA75

@@ -1,6 +1,7 @@
 FROM mcr.microsoft.com/dotnet-buildtools/prereqs:ubuntu-22.04-coredeps
 
 # Install the base toolchain we need to build anything (clang, cmake, make and the like).
+COPY signing-keys/kitware-archive-key.asc /tmp/kitware-archive-key.asc
 RUN apt-get update \
     && apt-get upgrade -y \
     && apt-get install -y \
@@ -9,7 +10,8 @@ RUN apt-get update \
         gnupg \
         software-properties-common \
         wget \
-    && wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc | apt-key add - \
+    && apt-key add /tmp/kitware-archive-key.asc \
+    && rm /tmp/kitware-archive-key.asc \
     && apt-add-repository 'deb https://apt.kitware.com/ubuntu/ jammy main' \
     && apt-get update \
     && apt-get install -y \

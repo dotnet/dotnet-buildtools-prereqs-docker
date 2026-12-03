@@ -6,59 +6,111 @@ using System.Diagnostics;
 
 namespace Microsoft.DotNet.BuildToolsPrereqs.Docker.Tests;
 
-public class StagingTests
+public sealed class StagingTests : IDisposable
 {
+    private readonly string _root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+    private readonly string _eng;
+    private readonly string _version;
+    private readonly string _context;
+
+    public StagingTests()
+    {
+        // <root>/eng/                      shared inputs
+        // <root>/src/os/1.0/               version directory
+        // <root>/src/os/1.0/image/amd64/   Docker build context
+        _eng = Path.Combine(_root, "eng");
+        _version = Path.Combine(_root, "src", "os", "1.0");
+        _context = Path.Combine(_version, "image", "amd64");
+
+        Directory.CreateDirectory(Path.Combine(_eng, "common", "cross"));
+        Directory.CreateDirectory(Path.Combine(_eng, "signing-keys"));
+        Directory.CreateDirectory(_context);
+        File.Copy(Path.Combine(Config.RepoDirectory, "eng", "Stage-EngCommon.ps1"), Path.Combine(_eng, "Stage-EngCommon.ps1"));
+        File.WriteAllText(Path.Combine(_eng, "common", "cross", "script.sh"), "script");
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+
     [Fact]
     public void StagesAndCleansSharedBuildInputs()
     {
-        string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
-        string eng = Path.Combine(root, "eng");
-        string context = Path.Combine(root, "src", "image");
-        try
-        {
-            Directory.CreateDirectory(Path.Combine(eng, "common", "cross"));
-            Directory.CreateDirectory(Path.Combine(eng, "signing-keys"));
-            Directory.CreateDirectory(context);
-            File.Copy(Path.Combine(Config.RepoDirectory, "eng", "Stage-EngCommon.ps1"), Path.Combine(eng, "Stage-EngCommon.ps1"));
-            File.WriteAllText(Path.Combine(eng, "common", "cross", "script.sh"), "script");
-            File.WriteAllText(Path.Combine(eng, "signing-keys", "example.asc"), "key");
-            File.WriteAllText(Path.Combine(context, "Dockerfile"),
-                "COPY eng/common/cross/ /scripts/\nCOPY signing-keys/example.asc /key.asc\n");
+        string sharedKey = Path.Combine(_eng, "signing-keys", "shared.asc");
+        string versionKey = Path.Combine(_version, "version.asc");
+        File.WriteAllText(sharedKey, "shared key");
+        File.WriteAllText(Path.Combine(_eng, "signing-keys", "unused.asc"), "unused key");
+        File.WriteAllText(versionKey, "version key");
+        WriteDockerfile(
+            "COPY eng/common/cross/ /scripts/",
+            "COPY signing-keys/shared.asc /shared.asc",
+            "COPY --chmod=644 signing-keys/version.asc /version.asc");
 
-            RunStagingScript(eng);
-            Assert.Equal("script", File.ReadAllText(Path.Combine(context, "eng", "common", "cross", "script.sh")));
-            Assert.Equal("key", File.ReadAllText(Path.Combine(context, "signing-keys", "example.asc")));
+        RunStagingScript();
+        Assert.Equal("script", File.ReadAllText(Path.Combine(_context, "eng", "common", "cross", "script.sh")));
+        Assert.Equal("shared key", File.ReadAllText(Path.Combine(_context, "signing-keys", "shared.asc")));
+        Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, "signing-keys", "version.asc")));
+        Assert.False(File.Exists(Path.Combine(_context, "signing-keys", "unused.asc")));
 
-            File.WriteAllText(Path.Combine(eng, "signing-keys", "example.asc"), "updated key");
-            RunStagingScript(eng);
-            Assert.Equal("updated key", File.ReadAllText(Path.Combine(context, "signing-keys", "example.asc")));
+        File.WriteAllText(versionKey, "updated key");
+        RunStagingScript();
+        Assert.Equal("updated key", File.ReadAllText(Path.Combine(_context, "signing-keys", "version.asc")));
 
-            RunStagingScript(eng, "-Clean");
-            Assert.False(Directory.Exists(Path.Combine(context, "eng", "common")));
-            Assert.False(Directory.Exists(Path.Combine(context, "signing-keys")));
-            Assert.True(File.Exists(Path.Combine(eng, "signing-keys", "example.asc")));
-        }
-        finally
-        {
-            Directory.Delete(root, recursive: true);
-        }
+        RunStagingScript("-Clean");
+        Assert.False(Directory.Exists(Path.Combine(_context, "eng", "common")));
+        Assert.False(Directory.Exists(Path.Combine(_context, "signing-keys")));
+        Assert.True(File.Exists(sharedKey));
+        Assert.True(File.Exists(versionKey));
     }
 
-    private static void RunStagingScript(string eng, params string[] arguments)
+    [Fact]
+    public void NearestSigningKeyWins()
+    {
+        File.WriteAllText(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
+        File.WriteAllText(Path.Combine(_root, "src", "os", "key.asc"), "os key");
+        File.WriteAllText(Path.Combine(_version, "key.asc"), "version key");
+        WriteDockerfile("COPY signing-keys/key.asc /key.asc");
+
+        RunStagingScript();
+        Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, "signing-keys", "key.asc")));
+    }
+
+    [Theory]
+    [InlineData("COPY signing-keys/missing.asc /key.asc")]
+    [InlineData("COPY signing-keys/ /keys/")]
+    [InlineData("COPY signing-keys/*.asc /keys/")]
+    public void FailsForUnresolvableSigningKey(string instruction)
+    {
+        File.WriteAllText(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
+        WriteDockerfile(instruction);
+
+        Assert.NotEqual(0, RunStagingScript(expectSuccess: false));
+    }
+
+    private void WriteDockerfile(params string[] instructions) =>
+        File.WriteAllText(Path.Combine(_context, "Dockerfile"), "FROM scratch\n" + string.Join("\n", instructions) + "\n");
+
+    private void RunStagingScript(params string[] arguments) => RunStagingScript(expectSuccess: true, arguments);
+
+    private int RunStagingScript(bool expectSuccess, params string[] arguments)
     {
         var startInfo = new ProcessStartInfo("pwsh") { RedirectStandardOutput = true, RedirectStandardError = true };
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-File");
-        startInfo.ArgumentList.Add(Path.Combine(eng, "Stage-EngCommon.ps1"));
+        startInfo.ArgumentList.Add(Path.Combine(_eng, "Stage-EngCommon.ps1"));
         foreach (string argument in arguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
 
         using Process process = Process.Start(startInfo)!;
+        Task<string> error = process.StandardError.ReadToEndAsync();
         string output = process.StandardOutput.ReadToEnd();
-        string error = process.StandardError.ReadToEnd();
         process.WaitForExit();
-        Assert.True(process.ExitCode == 0, $"Staging failed: {output}{Environment.NewLine}{error}");
+
+        if (expectSuccess)
+        {
+            Assert.True(process.ExitCode == 0, $"Staging failed: {output}{Environment.NewLine}{error.Result}");
+        }
+
+        return process.ExitCode;
     }
 }

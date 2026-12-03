@@ -14,7 +14,7 @@ RUN tdnf install -y \
     # so the FreeBSD bootstrap can find it. See https://github.com/microsoft/azurelinux/issues/9217
     ln -s /usr/lib/liblzma.so.5 /usr/lib/liblzma.so
 
-COPY signing-keys/libbsd-guillem-jover.asc /tmp/libbsd-signing-key.asc
+COPY signing-keys/libbsd-release-key.asc /tmp/libbsd-signing-key.asc
 RUN gpg --batch --dearmor --output /tmp/libbsd-keyring.gpg /tmp/libbsd-signing-key.asc && \
     rm /tmp/libbsd-signing-key.asc
 

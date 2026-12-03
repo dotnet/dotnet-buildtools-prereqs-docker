@@ -46,29 +46,11 @@ There will be a need for modifying existing Dockerfiles or creating new ones.
 For example, when a new Linux distribution/version needs to be supported, a corresponding Dockerfile will need to be created.
 The following steps are a guideline for modifying/creating Dockerfiles.
 
-### Source signature verification
+### Signing keys
 
-Keep signing keys in the repository as trust anchors, not downloaded by Dockerfiles or
-build scripts. Store shared keys in `eng/signing-keys/` and document each key's
-fingerprint and source or signer announcement next to its entry in `CODEOWNERS`.
-Key changes must be deliberate and reviewed, for example following an announced
-rotation or a new release signer; do not replace a key just because verification fails.
-Investigate the failure and link the relevant announcement when changing a key.
-CODEOWNERS requests reviewers; requiring their approval also depends on branch protection.
-
-Copy the key into the build and verify detached signatures against an explicit
-keyring and both filenames, for example:
-
-```dockerfile
-COPY signing-keys/example.asc ./signing-key.asc
-RUN gpg --batch --dearmor --output signing-key.gpg signing-key.asc && \
-    gpgv --keyring ./signing-key.gpg archive.tar.xz.sig archive.tar.xz
-```
-
-`build.ps1` and the image pipelines stage `eng/signing-keys/` in Dockerfile
-build contexts that use `COPY signing-keys/`. For direct Docker builds, run
-`pwsh ./eng/Stage-EngCommon.ps1` first and `pwsh ./eng/Stage-EngCommon.ps1 -Clean`
-afterward. The staged copies are build artifacts; edit the canonical keys instead.
+Signing keys are checked in to the repository and must not be downloaded by Dockerfiles
+or build scripts. See [eng/signing-keys/README.md](./eng/signing-keys/README.md) for
+where keys live, how to use one in a Dockerfile, and what to do when a key changes.
 
 ### Dockerfile changes
 

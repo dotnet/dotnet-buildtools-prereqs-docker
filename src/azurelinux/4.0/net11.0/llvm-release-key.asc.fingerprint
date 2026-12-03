@@ -1,0 +1,4 @@
+# LLVM release signing key: Douglas Yung
+# Signer announcement: https://discourse.llvm.org/t/release-managers-for-the-upcoming-21-1-3-and-21-1-4/88316
+# Source: https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xFFB3368980F3E6BB5737145A316C56D064CACBA5
+FFB3368980F3E6BB5737145A316C56D064CACBA5

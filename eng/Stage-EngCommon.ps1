@@ -3,34 +3,82 @@ param(
     [switch]$Clean
 )
 
+# Stages shared build inputs into the Docker build contexts that use them:
+#   COPY eng/common/...        <- eng/common/
+#   COPY signing-keys/<key>    <- the nearest <key> in the Dockerfile's directory or an
+#                                 ancestor below src/, otherwise eng/signing-keys/<key>
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repoRoot = Split-Path $PSScriptRoot -Parent
-$source = Join-Path $PSScriptRoot 'common'
-$dockerfiles = Get-ChildItem (Join-Path $repoRoot 'src') -Filter Dockerfile -File -Recurse |
-    Where-Object {
-        Select-String -LiteralPath $_.FullName -Pattern '^\s*COPY\s+(eng/common/|signing-keys/)' -Quiet
+$srcRoot = Join-Path $repoRoot 'src'
+$engCommon = Join-Path $PSScriptRoot 'common'
+$sharedKeys = Join-Path $PSScriptRoot 'signing-keys'
+
+$engCommonPattern = '^\s*COPY\s+eng/common/'
+$signingKeyPattern = '^\s*COPY\s+(?:--\S+\s+)*signing-keys/(\S*)'
+
+function Find-SigningKey([string]$Name, [System.IO.FileInfo]$Dockerfile) {
+    if ($Name -notmatch '^[A-Za-z0-9._-]+\.asc$') {
+        throw "$($Dockerfile.FullName): 'COPY signing-keys/$Name' must name a single .asc file."
     }
 
-foreach ($dockerfile in $dockerfiles) {
-    Write-Host "Processing Dockerfile: $($dockerfile.FullName)"
-    foreach ($item in @(
-        @{ Pattern = '^\s*COPY\s+eng/common/'; Source = $source; Destination = 'eng/common' },
-        @{ Pattern = '^\s*COPY\s+signing-keys/'; Source = (Join-Path $PSScriptRoot 'signing-keys'); Destination = 'signing-keys' }
-    )) {
-        if (-not (Select-String -LiteralPath $dockerfile.FullName -Pattern $item.Pattern -Quiet)) {
-            continue
+    for ($directory = $Dockerfile.Directory;
+         $directory -and $directory.FullName.Length -gt $srcRoot.Length;
+         $directory = $directory.Parent) {
+        $candidate = Join-Path $directory.FullName $Name
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            return $candidate
         }
-        $destination = Join-Path $dockerfile.Directory.FullName $item.Destination
+    }
+
+    $candidate = Join-Path $sharedKeys $Name
+    if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+        return $candidate
+    }
+
+    throw "$($Dockerfile.FullName): signing key '$Name' was not found in a parent directory or in $sharedKeys."
+}
+
+foreach ($dockerfile in Get-ChildItem $srcRoot -Filter Dockerfile -File -Recurse) {
+    $usesEngCommon = Select-String -LiteralPath $dockerfile.FullName -Pattern $engCommonPattern -Quiet
+    $keyNames = @(Select-String -LiteralPath $dockerfile.FullName -Pattern $signingKeyPattern |
+        ForEach-Object { $_.Matches[0].Groups[1].Value } |
+        Sort-Object -Unique)
+
+    if (-not $usesEngCommon -and $keyNames.Count -eq 0) {
+        continue
+    }
+
+    Write-Host "Processing Dockerfile: $($dockerfile.FullName)"
+    $context = $dockerfile.Directory.FullName
+
+    if ($usesEngCommon) {
+        $engDirectory = Join-Path $context 'eng'
+        $destination = Join-Path $engDirectory 'common'
         if (Test-Path -LiteralPath $destination) {
             Remove-Item -LiteralPath $destination -Recurse -Force
         }
         if (-not $Clean) {
-            Write-Host " - Destination for $($item.Destination): $destination"
-            New-Item -Path (Split-Path $destination -Parent) -ItemType Directory -Force | Out-Null
-            Copy-Item -LiteralPath $item.Source -Destination $destination -Recurse -Force
-            Write-Host ""
+            Write-Host " - eng/common: $destination"
+            New-Item -Path $engDirectory -ItemType Directory -Force | Out-Null
+            Copy-Item -LiteralPath $engCommon -Destination $engDirectory -Recurse -Force
+        }
+    }
+
+    if ($keyNames.Count -gt 0) {
+        $destination = Join-Path $context 'signing-keys'
+        if (Test-Path -LiteralPath $destination) {
+            Remove-Item -LiteralPath $destination -Recurse -Force
+        }
+        if (-not $Clean) {
+            New-Item -Path $destination -ItemType Directory -Force | Out-Null
+            foreach ($keyName in $keyNames) {
+                $key = Find-SigningKey $keyName $dockerfile
+                Write-Host " - signing-keys/${keyName}: $key"
+                Copy-Item -LiteralPath $key -Destination $destination -Force
+            }
         }
     }
 }

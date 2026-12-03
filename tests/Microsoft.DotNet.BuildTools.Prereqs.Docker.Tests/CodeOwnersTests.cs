@@ -68,7 +68,6 @@ public class CodeOwnersTests
             Assert.Fail($"The following Dockerfiles do not have an owner:{Environment.NewLine}" +
                 string.Join(Environment.NewLine, filesWithoutOwner));
         }
-
     }
 
     [Fact]
@@ -123,10 +122,7 @@ public class CodeOwnersTests
             .Select(f => f.Replace("\\", "/")
             .Substring(Config.RepoDirectory.Length));
 
-    private static IEnumerable<string> GetSigningKeyPaths() =>
-        Directory.GetFiles(Path.Combine(Config.RepoDirectory, "eng", "signing-keys"), "*.asc")
-            .Select(f => f.Replace("\\", "/")
-            .Substring(Config.RepoDirectory.Length));
+    private static IEnumerable<string> GetSigningKeyPaths() => SigningKeyTests.GetSigningKeyPaths();
 
     private void ReadCodeOwnersFile()
     {
