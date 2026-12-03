@@ -49,7 +49,7 @@ function Assert-SigningKeyHash([string]$Key) {
         throw "${Key}: hash file '$hashFile' is missing."
     }
 
-    $expected = (Get-Content -LiteralPath $hashFile -Raw).Trim()
+    $expected = (Get-Content -LiteralPath $hashFile -Raw).TrimEnd()
     $hash = (Get-FileHash -LiteralPath $Key -Algorithm SHA256).Hash.ToLowerInvariant()
     $actual = "$hash  $(Split-Path $Key -Leaf)"
     if ($actual -cne $expected) {
