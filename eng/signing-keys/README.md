@@ -32,7 +32,7 @@ Start with the **first error** in the build log.
 | --- | --- |
 | Staging reports a missing key, missing hash file, or a key that does not match its hash file | Check the path and diff for the named key and its hash file. Restore the reviewed files for an accidental edit. For an intentional update, confirm the key as described below before regenerating the hash file. |
 | A downloaded archive or detached signature fails its pinned SHA-256 check, or GPG reports a bad signature | Check that the archive and signature are the exact pair published for the pinned release. Investigate changed or damaged downloads before editing a trust anchor. |
-| GPG or APT reports a missing public key or an expired signing key | Identify the release or feed in the failing Dockerfile. Check the upstream policy linked in [Keys in this repository](#keys-in-this-repository) for a signer change, renewal, or rotation. |
+| GPG reports a missing public key, or APT reports a missing or expired key | Identify the release or feed in the failing Dockerfile. Check the upstream policy linked in [Keys in this repository](#keys-in-this-repository) for a signer change, renewal, or rotation. |
 
 For a confirmed key update:
 
@@ -59,6 +59,32 @@ For a confirmed key update:
    `eng/signing-keys/` for a shared key. Regenerate its [hash file](#hash-files),
    update the list of keys, and link the upstream confirmation in the PR. Key changes
    trigger the full image PR build. Check that the consuming image builds pass.
+
+## Expired keys
+
+An expired key in this repository is not a problem by itself. Do not replace a key
+because it has expired, and do not treat an expired key as a sign of compromise.
+
+An expiry date is a note that the owner puts on their own key and can change at any
+time. It does not change whether a signature is genuine. Owners often extend the
+date and do not republish the key everywhere, so the copy that a project publishes
+can show an old date. The LLVM key for Tom Stellard is an example: the copy in
+LLVM's key bundle expired in May 2025, and LLVM releases signed after that date
+verify against it.
+
+What happens depends on how the key is used:
+
+| Use | Keys | When the key expires |
+| --- | --- | --- |
+| Checking a downloaded file with `gpgv` or `gpg` | LLVM, libbsd, Ubuntu keyring | Nothing. `gpgv` does not check the expiry date, and `gpg` prints a warning. The build passes. |
+| Checking an APT repository | Microsoft, Kitware | `apt-get update` fails. Follow the steps in [The build fails when a key changes](#the-build-fails-when-a-key-changes). |
+
+Accepting an expired key for a downloaded file is safe because the Dockerfile
+pins the release and the key. An expiry date does not protect against a stolen key,
+because whoever holds the private key can extend the date. The protection is that
+the key is checked in and that a change to it is reviewed.
+
+Replace a key only when the build fails or when upstream announces a new key.
 
 ## Where keys live
 
