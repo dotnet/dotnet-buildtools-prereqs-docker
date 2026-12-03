@@ -46,6 +46,13 @@ the .NET version directory for Azure Linux, and the OS version directory for Ubu
 Keeping keys there makes it clear which key a Dockerfile uses and removes the keys
 with the directory. The same key can therefore appear in more than one directory.
 
+Lifecycle directories are preferred. Reviewers should not approve a pull request that
+adds a key to `eng/signing-keys/` unless it gives a strong reason that the key is
+global. A key is global when it is expected to outlive every lifecycle directory and
+is used across distros, and the Microsoft signing keys are the clear example. A key
+that is shared by a few directories today is not global for that reason alone; copy it
+into each lifecycle directory instead.
+
 ```text
 eng/signing-keys/
     microsoft.asc
