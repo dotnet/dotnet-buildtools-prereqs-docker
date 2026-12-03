@@ -17,9 +17,19 @@ public class SigningKeyTests
     private const string StagedKeysDirectoryName = ".signing-keys";
     private const string HashExtension = ".sha256";
 
-    // Matches a download of a key file; detached signatures of an archive (e.g. foo.tar.xz.asc) are not keys.
+    // Matches the ways a Dockerfile can obtain a key during the build:
+    // - a download of a key file; detached signatures of an archive (e.g. foo.tar.xz.asc) are not keys
+    // - any use of a keyserver, by URL or by option
+    // - gpg fetching a key by ID or URL
+    // - rpm importing a key from a URL
     private static readonly Regex s_keyDownloadRegex = new(
-        @"(curl|wget)\b[^|;&]*https?://\S*(?<!\.tar\.\w+)(?<!\.tgz)(?<!\.txt)\.(asc|gpg|key|pub)\b");
+        @"(curl|wget)\b[^|;&]*https?://\S*(?<!\.tar\.\w+)(?<!\.tgz)(?<!\.txt)\.(asc|gpg|key|pub)\b" +
+        @"|keyserver" +
+        @"|--(recv|receive|fetch|locate)-keys?\b" +
+        @"|\brpm(keys)?\b[^|;&]*--import\s+\S*https?://",
+        RegexOptions.IgnoreCase);
+
+    private static readonly Regex s_lineContinuationRegex = new(@"\\[ \t]*\r?\n");
 
     [Fact]
     public void KeysAreInSigningKeysDirectories()
@@ -76,7 +86,7 @@ public class SigningKeyTests
     public void DockerfilesDoNotDownloadKeys()
     {
         string[] offenders = Directory.GetFiles(Config.SrcDirectory, "Dockerfile", SearchOption.AllDirectories)
-            .Where(dockerfile => File.ReadLines(dockerfile).Any(line => s_keyDownloadRegex.IsMatch(line)))
+            .Where(dockerfile => DownloadsKey(File.ReadAllText(dockerfile)))
             .Select(ToRepoPath)
             .ToArray();
 
@@ -85,6 +95,39 @@ public class SigningKeyTests
             $"(see eng/signing-keys/README.md):{Environment.NewLine}" +
             string.Join(Environment.NewLine, offenders));
     }
+
+    [Theory]
+    [InlineData("RUN curl -sLS https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor")]
+    [InlineData("RUN wget -O - https://apt.kitware.com/keys/kitware-archive-latest.asc | apt-key add -")]
+    [InlineData("RUN wget \\\n    https://releases.llvm.org/release-keys.asc")]
+    [InlineData("RUN wget -qO- \"https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x4F3E74F4\" | gpg --import")]
+    [InlineData("RUN gpg --keyserver hkps://keys.openpgp.org --recv-keys 4F3E74F4")]
+    [InlineData("RUN gpg --recv-keys 4F3E74F4")]
+    [InlineData("RUN gpg --fetch-keys https://example.com/key")]
+    [InlineData("RUN apt-key adv --keyserver keyserver.ubuntu.com --recv 4F3E74F4")]
+    [InlineData("RUN rpm --import https://packages.microsoft.com/keys/microsoft.asc")]
+    [InlineData("RUN rpmkeys --import \"https://example.com/RPM-GPG-KEY\"")]
+    public void DetectsKeyDownload(string dockerfile)
+    {
+        Assert.True(DownloadsKey(dockerfile));
+    }
+
+    [Theory]
+    [InlineData("COPY .signing-keys/microsoft.asc /tmp/microsoft.asc")]
+    [InlineData("RUN wget -O libmd.tar.xz.asc \"https://libbsd.freedesktop.org/releases/libmd-1.2.0.tar.xz.asc\"")]
+    [InlineData("RUN wget https://example.com/SHA512SUMS.txt.asc")]
+    [InlineData("RUN gpgv --keyring ./signing-key.gpg archive.tar.xz.sig archive.tar.xz")]
+    [InlineData("RUN rpm --import /tmp/microsoft.asc && \\\n    curl -fsSL https://example.com/archive.tar.gz -o archive.tar.gz")]
+    public void DoesNotDetectKeyDownload(string dockerfile)
+    {
+        Assert.False(DownloadsKey(dockerfile));
+    }
+
+    // Joins continued lines first so that a command and its URL are matched together
+    private static bool DownloadsKey(string dockerfile) =>
+        s_lineContinuationRegex.Replace(dockerfile, " ")
+            .Split('\n')
+            .Any(line => s_keyDownloadRegex.IsMatch(line));
 
     /// <summary>
     /// Gets the repo-relative paths of the checked-in signing keys.

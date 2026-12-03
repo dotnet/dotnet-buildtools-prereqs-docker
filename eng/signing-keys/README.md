@@ -208,9 +208,10 @@ afterward. The `.signing-keys/` directories are ignored by git; edit the keys in
 
 Keys are checked in two places:
 
-- Every image build, in pull request, official and scheduled pipeline runs and in
-  `build.ps1`, runs `eng/Stage-EngCommon.ps1` before it builds anything. The script
-  checks every key that any Dockerfile references against its hash file.
+- Every Linux image build, in pull request, official and scheduled pipeline runs and
+  in `build.ps1`, runs `eng/Stage-EngCommon.ps1` before it builds anything. The script
+  checks every key that any Dockerfile references against its hash file. The pipelines
+  do not run it for Windows images, which do not use signing keys.
 - Every pull request runs the tests in `SigningKeyTests`.
 
 The staging script checks all referenced keys, not only the keys of the images being
@@ -229,9 +230,23 @@ The tests in `SigningKeyTests` check that:
 
 - every key is in a `signing-keys/` directory
 - every key has a hash file that matches it, and every hash file has a key
-- no Dockerfile downloads a key
+- no Dockerfile downloads a key, whether with `curl` or `wget`, from a keyserver, with
+  `gpg --recv-keys` or `gpg --fetch-keys`, or with `rpm --import` of a URL
 
-To run only these tests:
+### When a key change is built
+
+A pull request that changes a key or a hash file builds all images, so the change is
+tested against every image that uses the key before it merges.
+
+After the merge, the official pipeline rebuilds an image only when its Dockerfile or
+its base image has changed. A pull request that changes a key and no Dockerfile does
+not cause a rebuild on its own. The images pick up the new key in the next scheduled
+build, which rebuilds everything, or sooner if the official pipeline is queued with
+`noCache` set to `true`.
+
+### Running the tests
+
+To run only the signing key tests:
 
 ```console
 pwsh ./run-tests.ps1 -OptionalArgs '--filter-class','*SigningKeyTests'
