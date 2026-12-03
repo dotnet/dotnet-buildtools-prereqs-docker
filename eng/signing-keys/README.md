@@ -22,9 +22,9 @@ When an upstream project rotates its key or changes its release signer, signatur
 verification fails and the image stops building. This is intended. Some keys rotate
 on a schedule (Kitware replaces its APT key annually), so expect it.
 
-Do not replace a key just to make the build pass. If upstream has not announced a
-key rotation or a new signer, treat the failure as a possible compromise of the
-download and investigate before changing anything.
+Do not replace a key just to make the build pass. If upstream has not confirmed a
+key rotation, renewal, or signer change, investigate the failure as a possible
+compromise before replacing the key.
 
 Start with the **first error** in the build log.
 
