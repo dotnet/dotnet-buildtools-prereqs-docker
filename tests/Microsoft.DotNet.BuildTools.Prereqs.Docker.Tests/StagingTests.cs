@@ -24,6 +24,7 @@ public sealed class StagingTests : IDisposable
 
         Directory.CreateDirectory(Path.Combine(_eng, "common", "cross"));
         Directory.CreateDirectory(Path.Combine(_eng, "signing-keys"));
+        Directory.CreateDirectory(Path.Combine(_version, "signing-keys"));
         Directory.CreateDirectory(_context);
         File.Copy(Path.Combine(Config.RepoDirectory, "eng", "Stage-EngCommon.ps1"), Path.Combine(_eng, "Stage-EngCommon.ps1"));
         File.WriteAllText(Path.Combine(_eng, "common", "cross", "script.sh"), "script");
@@ -35,28 +36,28 @@ public sealed class StagingTests : IDisposable
     public void StagesAndCleansSharedBuildInputs()
     {
         string sharedKey = Path.Combine(_eng, "signing-keys", "shared.asc");
-        string versionKey = Path.Combine(_version, "version.asc");
+        string versionKey = Path.Combine(_version, "signing-keys", "version.asc");
         File.WriteAllText(sharedKey, "shared key");
         File.WriteAllText(Path.Combine(_eng, "signing-keys", "unused.asc"), "unused key");
         File.WriteAllText(versionKey, "version key");
         WriteDockerfile(
             "COPY eng/common/cross/ /scripts/",
-            "COPY signing-keys/shared.asc /shared.asc",
-            "COPY --chmod=644 signing-keys/version.asc /version.asc");
+            "COPY .signing-keys/shared.asc /shared.asc",
+            "COPY --chmod=644 .signing-keys/version.asc /version.asc");
 
         RunStagingScript();
         Assert.Equal("script", File.ReadAllText(Path.Combine(_context, "eng", "common", "cross", "script.sh")));
-        Assert.Equal("shared key", File.ReadAllText(Path.Combine(_context, "signing-keys", "shared.asc")));
-        Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, "signing-keys", "version.asc")));
-        Assert.False(File.Exists(Path.Combine(_context, "signing-keys", "unused.asc")));
+        Assert.Equal("shared key", File.ReadAllText(Path.Combine(_context, ".signing-keys", "shared.asc")));
+        Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, ".signing-keys", "version.asc")));
+        Assert.False(File.Exists(Path.Combine(_context, ".signing-keys", "unused.asc")));
 
         File.WriteAllText(versionKey, "updated key");
         RunStagingScript();
-        Assert.Equal("updated key", File.ReadAllText(Path.Combine(_context, "signing-keys", "version.asc")));
+        Assert.Equal("updated key", File.ReadAllText(Path.Combine(_context, ".signing-keys", "version.asc")));
 
         RunStagingScript("-Clean");
         Assert.False(Directory.Exists(Path.Combine(_context, "eng", "common")));
-        Assert.False(Directory.Exists(Path.Combine(_context, "signing-keys")));
+        Assert.False(Directory.Exists(Path.Combine(_context, ".signing-keys")));
         Assert.True(File.Exists(sharedKey));
         Assert.True(File.Exists(versionKey));
     }
@@ -65,18 +66,19 @@ public sealed class StagingTests : IDisposable
     public void NearestSigningKeyWins()
     {
         File.WriteAllText(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
-        File.WriteAllText(Path.Combine(_root, "src", "os", "key.asc"), "os key");
-        File.WriteAllText(Path.Combine(_version, "key.asc"), "version key");
-        WriteDockerfile("COPY signing-keys/key.asc /key.asc");
+        Directory.CreateDirectory(Path.Combine(_root, "src", "os", "signing-keys"));
+        File.WriteAllText(Path.Combine(_root, "src", "os", "signing-keys", "key.asc"), "os key");
+        File.WriteAllText(Path.Combine(_version, "signing-keys", "key.asc"), "version key");
+        WriteDockerfile("COPY .signing-keys/key.asc /key.asc");
 
         RunStagingScript();
-        Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, "signing-keys", "key.asc")));
+        Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, ".signing-keys", "key.asc")));
     }
 
     [Theory]
-    [InlineData("COPY signing-keys/missing.asc /key.asc")]
-    [InlineData("COPY signing-keys/ /keys/")]
-    [InlineData("COPY signing-keys/*.asc /keys/")]
+    [InlineData("COPY .signing-keys/missing.asc /key.asc")]
+    [InlineData("COPY .signing-keys/ /keys/")]
+    [InlineData("COPY .signing-keys/*.asc /keys/")]
     public void FailsForUnresolvableSigningKey(string instruction)
     {
         File.WriteAllText(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");

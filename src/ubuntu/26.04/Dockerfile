@@ -43,7 +43,7 @@ RUN locale-gen en_US.UTF-8
 # We cannot use the helper script to install the CLI with one command as the script
 # gets an amd64-only DEB package while this image needs to support both amd64 and arm64.
 # Using noble (24.04) feed as azure-cli packages are not yet available for resolute (26.04)
-COPY signing-keys/microsoft.asc /tmp/microsoft.asc
+COPY .signing-keys/microsoft.asc /tmp/microsoft.asc
 RUN apt-get update \
     && apt-get install -y \
         apt-transport-https \

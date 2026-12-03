@@ -22,7 +22,7 @@ RUN tdnf update -y && \
 
 # Steps copied (mostly, changed target archs) from crossdeps Dockerfile: https://github.com/dotnet/dotnet-buildtools-prereqs-docker/blob/main/src/azurelinux/3.0/net10.0/crossdeps-builder/amd64/Dockerfile
 # 1. Obtain signing keys used to sign llvm sources
-COPY signing-keys/llvm-release-key.asc ./release-keys.asc
+COPY .signing-keys/llvm-release-key.asc ./release-keys.asc
 RUN gpg --batch --dearmor --output llvm-release-keyring.gpg release-keys.asc && \
     rm release-keys.asc && \
 # 2. Download llvm sources and signature, and verify signature

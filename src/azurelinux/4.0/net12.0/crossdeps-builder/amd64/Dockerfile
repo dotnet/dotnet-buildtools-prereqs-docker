@@ -58,7 +58,7 @@ RUN python3 -m venv "$ROOTFS_PIP_HOME" && \
 
 # Obtain ubuntu package signing key (to obtain target arch .deb files)
 # 1. Add public key used to sign the ubuntu keyring
-COPY signing-keys/dimitri_john_ledkov.asc .
+COPY .signing-keys/dimitri_john_ledkov.asc .
 RUN gpg --import dimitri_john_ledkov.asc && \
     rm dimitri_john_ledkov.asc && \
 # 2. Download the ubuntu keyrings
@@ -96,7 +96,7 @@ RUN wget https://netcorenativeassets.blob.core.windows.net/resource-packages/ext
     rm -r debian-keyring
 
 # Obtain signing keys used to sign llvm sources
-COPY signing-keys/llvm-release-key.asc ./release-keys.asc
+COPY .signing-keys/llvm-release-key.asc ./release-keys.asc
 RUN gpg --batch --dearmor --output llvm-release-keyring.gpg release-keys.asc && \
     rm release-keys.asc
 

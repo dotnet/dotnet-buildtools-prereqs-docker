@@ -3,7 +3,7 @@ FROM mcr.microsoft.com/dotnet-buildtools/prereqs:ubuntu-22.04-helix-amd64
 USER root
 
 # Install SQL Server and FTS.
-COPY signing-keys/microsoft.asc /tmp/microsoft.asc
+COPY .signing-keys/microsoft.asc /tmp/microsoft.asc
 RUN apt-get update \
     && apt-get install -qq -y \
         software-properties-common \

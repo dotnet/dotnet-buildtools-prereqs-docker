@@ -26,8 +26,8 @@ When verification fails:
 2. Find the upstream announcement of the rotation or the new signer.
 3. Obtain the new key and confirm its fingerprint against a source that is
    independent of the download, such as the announcement or the project's website.
-4. Update the `.asc` file and its `.asc.fingerprint` file in the same pull request and
-   link the announcement.
+4. Update the `.asc` file, its `.asc.sha256` file and the list below in the same pull
+   request, and link the announcement.
 
 If there is no announcement, treat the failure as a possible compromise of the
 download and investigate before changing anything.
@@ -36,18 +36,33 @@ download and investigate before changing anything.
 
 | Location | Use for |
 | --- | --- |
-| Root of a version directory, such as `src/azurelinux/3.0/net11.0/` | Keys used by the images of that version. This is the default. |
-| `eng/signing-keys/` | Keys that are not tied to a version and are used across distros or versions, such as the Microsoft package repository key. |
+| `signing-keys/` in a lifecycle directory, such as `src/azurelinux/4.0/net12.0/signing-keys/` or `src/ubuntu/22.04/signing-keys/` | Keys used by the images in that directory. This is the default. |
+| `eng/signing-keys/` | Keys that are not tied to a lifecycle and are used across distros or versions, such as the Microsoft package repository key. |
 
-Keeping a key in the version directory makes it clear which key a Dockerfile uses and
-removes the key when the version directory is deleted. The same key can therefore
-appear in more than one version directory.
+A lifecycle directory is the one that is deleted as a unit when it goes out of support:
+the .NET version directory for Azure Linux, and the OS version directory for Ubuntu.
+Keeping keys there makes it clear which key a Dockerfile uses and removes the keys
+with the directory. The same key can therefore appear in more than one directory.
+
+```text
+eng/signing-keys/
+    microsoft.asc
+    microsoft.asc.sha256
+src/azurelinux/4.0/net12.0/
+    signing-keys/
+        llvm-release-key.asc
+        llvm-release-key.asc.sha256
+        dimitri_john_ledkov.asc
+        dimitri_john_ledkov.asc.sha256
+    crossdeps-builder/amd64/Dockerfile
+    opt/Dockerfile
+```
 
 ## Keys in this repository
 
 Each entry links to the key and to the upstream policy for it, where one is published.
-"Copies" is how many files to expect; a key that lives in version directories has one
-copy per version that uses it, and only one example is linked.
+"Copies" is how many files to expect; a key that lives in lifecycle directories has one
+copy per directory that uses it, and only one example is linked.
 
 - **Microsoft package repositories** — [`eng/signing-keys/microsoft.asc`](./microsoft.asc)
   - Fingerprint: `BC52 8686 B50D 79E3 39D3 721C EB3E 94AD BE12 29CF`
@@ -57,30 +72,35 @@ copy per version that uses it, and only one example is linked.
     (up to Ubuntu 25.04, Debian 12, RHEL 9). Repositories created later are signed
     with `microsoft-2025.asc`, which must be added here as a second key before an
     image uses one of them.
-- **LLVM releases** — [`src/azurelinux/3.0/net11.0/llvm-release-key.asc`](../../src/azurelinux/3.0/net11.0/llvm-release-key.asc)
-  - Fingerprint: differs by version directory; see each `llvm-release-key.asc.fingerprint`.
-  - Copies: one per version directory that builds LLVM. The copies are not all the
-    same key, because each holds only the key of the release manager who signed the
-    LLVM version that directory builds.
+- **LLVM releases** — [`src/azurelinux/3.0/net11.0/signing-keys/llvm-release-key.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/llvm-release-key.asc)
+  - Fingerprints: `474E 2231 6ABF 4785 A88C 6E8E A2C7 94A9 8641 9D8A` (Tom Stellard;
+    Azure Linux 3.0 `net8.0` and `net10.0`),
+    `FFB3 3689 80F3 E6BB 5737 145A 316C 56D0 64CA CBA5` (Douglas Yung; Azure Linux 3.0
+    and 4.0 `net11.0`), `D574 BD5D 1D0E 9889 5E3B F900 44F2 485E 45D5 9042`
+    (Tobias Hieta; Azure Linux 4.0 `net12.0`).
+  - Copies: one per .NET version directory that builds LLVM. The copies are not all
+    the same key, because each holds only the key of the release manager who signed
+    the LLVM version that directory builds.
   - Policy: [How To Release LLVM To The Public](https://llvm.org/docs/HowToReleaseLLVM.html)
     states that the release manager signs the tarballs. Release managers change
     between and sometimes within release series, so expect a different key when the
     LLVM version is updated. Most keys are published in
     [`release-keys.asc`](https://github.com/llvm/www-releases/blob/main/release-keys.asc);
-    a new signer is announced on [LLVM Discourse](https://discourse.llvm.org/).
-- **libbsd and libmd releases** — [`src/azurelinux/3.0/net11.0/libbsd-release-key.asc`](../../src/azurelinux/3.0/net11.0/libbsd-release-key.asc)
+    a new signer is announced on LLVM Discourse, as
+    [Douglas Yung was](https://discourse.llvm.org/t/release-managers-for-the-upcoming-21-1-3-and-21-1-4/88316).
+- **libbsd and libmd releases** — [`src/azurelinux/3.0/net11.0/signing-keys/libbsd-release-key.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/libbsd-release-key.asc)
   - Fingerprint: `4F3E 74F4 3605 0C10 F569 6574 B972 BF3E A4AE 57A3`
-  - Copies: one, in the only version directory that builds the FreeBSD cross images.
+  - Copies: one, in the only directory that builds the FreeBSD cross images.
   - Policy: the [libbsd website](https://libbsd.freedesktop.org/wiki/) states that
     releases are signed by the current maintainer and publishes the fingerprint.
-- **Ubuntu keyring checksums** — [`src/azurelinux/3.0/net11.0/dimitri_john_ledkov.asc`](../../src/azurelinux/3.0/net11.0/dimitri_john_ledkov.asc)
+- **Ubuntu keyring checksums** — [`src/azurelinux/3.0/net11.0/signing-keys/dimitri_john_ledkov.asc`](../../src/azurelinux/3.0/net11.0/signing-keys/dimitri_john_ledkov.asc)
   - Fingerprint: `1061 3B9B 2117 7FF0 3780 81BA BD82 0593 0270 C1A5`
-  - Copies: one per version directory that has a `crossdeps-builder` image. All copies
+  - Copies: one per .NET version directory that has a `crossdeps-builder` image. All copies
     hold the same key.
   - Policy: none is published. The key belongs to the Ubuntu developer who signed the
     `SHA512SUMS.txt.asc` of the pinned `ubuntu-keyring` package, so it changes only
     when that package version is updated.
-- **Kitware APT repository** — [`src/ubuntu/22.04/kitware-archive-key.asc`](../../src/ubuntu/22.04/kitware-archive-key.asc)
+- **Kitware APT repository** — [`src/ubuntu/22.04/signing-keys/kitware-archive-key.asc`](../../src/ubuntu/22.04/signing-keys/kitware-archive-key.asc)
   - Fingerprint: `4DBE BE3E EC96 E7B8 C6EC 5BE9 9E92 FDC6 C5B9 BA75`
   - Copies: one.
   - Policy: the [Kitware APT repository](https://apt.kitware.com/) page publishes the
@@ -88,49 +108,51 @@ copy per version that uses it, and only one example is linked.
 
 Update this list when a key is added, removed or replaced.
 
-## Fingerprint files
+## Hash files
 
-Every `<key>.asc` has a `<key>.asc.fingerprint` file next to it. It lists the
-fingerprint of each primary key in the `.asc` file, one per line. Lines that start
-with `#` are comments, and name the signer and where the key was obtained:
+Every `<key>.asc` has a `<key>.asc.sha256` file next to it, in the format that
+`sha256sum` writes:
 
-```text
-# LLVM release signing key: Tom Stellard
-# Source: https://github.com/llvm/www-releases/blob/main/release-keys.asc
-474E22316ABF4785A88C6E8EA2C794A986419D8A
+```console
+$ cd src/azurelinux/4.0/net12.0/signing-keys
+$ sha256sum llvm-release-key.asc > llvm-release-key.asc.sha256
+$ sha256sum -c llvm-release-key.asc.sha256
+llvm-release-key.asc: OK
 ```
 
-The fingerprint is the value that upstream projects publish, so a reviewer can compare
-it with the upstream source without any tools. It also makes a key change show up as a
-one-line diff that is readable, which the `.asc` diff is not.
+The hash file records which exact key file was reviewed. It catches an accidental or
+unreviewed edit to a key, and it makes a key change show up as a readable one-line
+diff, which the `.asc` diff is not. To compare a key with what upstream publishes, use
+the fingerprints in the list above (`gpg --show-keys <key>.asc` prints the fingerprint).
 
 ## Using a key in a Dockerfile
 
-Reference the key as `signing-keys/<key>.asc`. To verify a detached signature, use an
+Reference the key as `.signing-keys/<key>.asc`. To verify a detached signature, use an
 explicit keyring and name both the signature and the signed file:
 
 ```dockerfile
-COPY signing-keys/example.asc ./signing-key.asc
+COPY .signing-keys/example.asc ./signing-key.asc
 RUN gpg --batch --dearmor --output signing-key.gpg signing-key.asc && \
     gpgv --keyring ./signing-key.gpg archive.tar.xz.sig archive.tar.xz
 ```
 
 A Docker build can only read files in its build context, which is the Dockerfile's
-directory. `eng/Stage-EngCommon.ps1` copies each referenced key into a `signing-keys/`
-directory in that context. For each key it uses the nearest file with that name in the
-Dockerfile's directory or a parent directory below `src/`, and otherwise the file in
-`eng/signing-keys/`. It fails if the key is not found.
+directory. `eng/Stage-EngCommon.ps1` copies each referenced key into a `.signing-keys/`
+directory in that context. For each key it uses the nearest `signing-keys/` directory
+at or above the Dockerfile that has the key, and otherwise `eng/signing-keys/`. It
+fails if the key is not found.
 
 `build.ps1` and the image pipelines run the staging script. For a direct `docker build`,
 run `pwsh ./eng/Stage-EngCommon.ps1` first and `pwsh ./eng/Stage-EngCommon.ps1 -Clean`
-afterward. The staged copies are ignored by git; edit the canonical keys instead.
+afterward. The `.signing-keys/` directories are ignored by git; edit the keys in
+`signing-keys/` instead.
 
 ## Validation
 
 The tests in `SigningKeyTests` run on every pull request and check that:
 
-- every key has a fingerprint file, and every fingerprint file has a key
-- each key file contains exactly the primary keys listed in its fingerprint file
+- every key is in a `signing-keys/` directory
+- every key has a hash file that matches it, and every hash file has a key
 - no Dockerfile downloads a key
 
 To run only these tests:
@@ -139,7 +161,7 @@ To run only these tests:
 pwsh ./run-tests.ps1 -OptionalArgs '--filter-class','*SigningKeyTests'
 ```
 
-The tests confirm that a key and its fingerprint file agree. They cannot confirm that
-the key is the right one; that is what the review of a key change is for. `CODEOWNERS`
+The tests confirm that a key and its hash file agree. They cannot confirm that the key
+is the right one; that is what the review of a key change is for. `CODEOWNERS`
 requests reviewers for key changes, and requiring their approval depends on branch
 protection.

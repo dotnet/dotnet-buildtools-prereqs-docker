@@ -55,6 +55,6 @@ src/**/webassembly*/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-review
 
 ### Signing trust anchors ###
 # Listed last so that these owners are requested for every key change.
-# Each key's fingerprint and provenance are recorded in its .asc.fingerprint file.
-src/**/*.asc* @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
+# See eng/signing-keys/README.md
+src/**/signing-keys/ @dotnet/runtime-infrastructure @dotnet/dotnet-docker-reviewers
 eng/signing-keys/ @dotnet/dnceng @dotnet/source-build @dotnet/dotnet-docker-reviewers

@@ -49,7 +49,7 @@ ENV LANG=en_US.UTF-8
 RUN ln -sf /usr/bin/python3 /usr/bin/python
 
 # Add MsQuic
-COPY signing-keys/microsoft.asc /tmp/microsoft.asc
+COPY .signing-keys/microsoft.asc /tmp/microsoft.asc
 RUN apt-key add /tmp/microsoft.asc && \
     rm /tmp/microsoft.asc && \
     apt-add-repository https://packages.microsoft.com/ubuntu/22.04/prod && \
