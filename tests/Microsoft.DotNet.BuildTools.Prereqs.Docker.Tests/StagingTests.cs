@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for more information.
 
 using System.Diagnostics;
+using System.Security.Cryptography;
 
 namespace Microsoft.DotNet.BuildToolsPrereqs.Docker.Tests;
 
@@ -37,9 +38,9 @@ public sealed class StagingTests : IDisposable
     {
         string sharedKey = Path.Combine(_eng, "signing-keys", "shared.asc");
         string versionKey = Path.Combine(_version, "signing-keys", "version.asc");
-        File.WriteAllText(sharedKey, "shared key");
-        File.WriteAllText(Path.Combine(_eng, "signing-keys", "unused.asc"), "unused key");
-        File.WriteAllText(versionKey, "version key");
+        WriteKey(sharedKey, "shared key");
+        WriteKey(Path.Combine(_eng, "signing-keys", "unused.asc"), "unused key");
+        WriteKey(versionKey, "version key");
         WriteDockerfile(
             "COPY eng/common/cross/ /scripts/",
             "COPY .signing-keys/shared.asc /shared.asc",
@@ -51,7 +52,7 @@ public sealed class StagingTests : IDisposable
         Assert.Equal("version key", File.ReadAllText(Path.Combine(_context, ".signing-keys", "version.asc")));
         Assert.False(File.Exists(Path.Combine(_context, ".signing-keys", "unused.asc")));
 
-        File.WriteAllText(versionKey, "updated key");
+        WriteKey(versionKey, "updated key");
         RunStagingScript();
         Assert.Equal("updated key", File.ReadAllText(Path.Combine(_context, ".signing-keys", "version.asc")));
 
@@ -65,10 +66,10 @@ public sealed class StagingTests : IDisposable
     [Fact]
     public void NearestSigningKeyWins()
     {
-        File.WriteAllText(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
+        WriteKey(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
         Directory.CreateDirectory(Path.Combine(_root, "src", "os", "signing-keys"));
-        File.WriteAllText(Path.Combine(_root, "src", "os", "signing-keys", "key.asc"), "os key");
-        File.WriteAllText(Path.Combine(_version, "signing-keys", "key.asc"), "version key");
+        WriteKey(Path.Combine(_root, "src", "os", "signing-keys", "key.asc"), "os key");
+        WriteKey(Path.Combine(_version, "signing-keys", "key.asc"), "version key");
         WriteDockerfile("COPY .signing-keys/key.asc /key.asc");
 
         RunStagingScript();
@@ -81,10 +82,35 @@ public sealed class StagingTests : IDisposable
     [InlineData("COPY .signing-keys/*.asc /keys/")]
     public void FailsForUnresolvableSigningKey(string instruction)
     {
-        File.WriteAllText(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
+        WriteKey(Path.Combine(_eng, "signing-keys", "key.asc"), "shared key");
         WriteDockerfile(instruction);
 
         Assert.NotEqual(0, RunStagingScript(expectSuccess: false));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("0000000000000000000000000000000000000000000000000000000000000000  key.asc")]
+    public void FailsForKeyThatDoesNotMatchHashFile(string? hashFileContent)
+    {
+        string key = Path.Combine(_version, "signing-keys", "key.asc");
+        File.WriteAllText(key, "version key");
+        if (hashFileContent is not null)
+        {
+            File.WriteAllText(key + ".sha256", hashFileContent + "\n");
+        }
+        WriteDockerfile("COPY .signing-keys/key.asc /key.asc");
+
+        Assert.NotEqual(0, RunStagingScript(expectSuccess: false));
+        Assert.False(File.Exists(Path.Combine(_context, ".signing-keys", "key.asc")));
+    }
+
+    // Writes a key and its hash file in the format that "sha256sum" writes
+    private static void WriteKey(string path, string content)
+    {
+        File.WriteAllText(path, content);
+        string hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(path)));
+        File.WriteAllText(path + ".sha256", $"{hash}  {Path.GetFileName(path)}\n");
     }
 
     private void WriteDockerfile(params string[] instructions) =>

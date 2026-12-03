@@ -149,7 +149,8 @@ A Docker build can only read files in its build context, which is the Dockerfile
 directory. `eng/Stage-EngCommon.ps1` copies each referenced key into a `.signing-keys/`
 directory in that context. For each key it uses the nearest `signing-keys/` directory
 at or above the Dockerfile that has the key, and otherwise `eng/signing-keys/`. It
-fails if the key is not found.
+fails if the key is not found or does not match its hash file, so every image build
+checks the keys it uses.
 
 `build.ps1` and the image pipelines run the staging script. For a direct `docker build`,
 run `pwsh ./eng/Stage-EngCommon.ps1` first and `pwsh ./eng/Stage-EngCommon.ps1 -Clean`
@@ -158,7 +159,9 @@ afterward. The `.signing-keys/` directories are ignored by git; edit the keys in
 
 ## Validation
 
-The tests in `SigningKeyTests` run on every pull request and check that:
+`eng/Stage-EngCommon.ps1` checks each key against its hash file before every image
+build, as described above. The tests in `SigningKeyTests` run on every pull request
+and check that:
 
 - every key is in a `signing-keys/` directory
 - every key has a hash file that matches it, and every hash file has a key

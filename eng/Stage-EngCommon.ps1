@@ -7,6 +7,7 @@ param(
 #   COPY eng/common/...        <- eng/common/
 #   COPY .signing-keys/<key>   <- signing-keys/<key> in the nearest directory at or above the
 #                                 Dockerfile (below src/), otherwise eng/signing-keys/<key>
+# A key is staged only if it matches its <key>.sha256 file.
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -27,7 +28,7 @@ function Find-SigningKey([string]$Name, [System.IO.FileInfo]$Dockerfile) {
     for ($directory = $Dockerfile.Directory;
          $directory -and $directory.FullName.Length -gt $srcRoot.Length;
          $directory = $directory.Parent) {
-        $candidate = Join-Path $directory.FullName 'signing-keys' $Name
+        $candidate = Join-Path (Join-Path $directory.FullName 'signing-keys') $Name
         if (Test-Path -LiteralPath $candidate -PathType Leaf) {
             return $candidate
         }
@@ -39,6 +40,21 @@ function Find-SigningKey([string]$Name, [System.IO.FileInfo]$Dockerfile) {
     }
 
     throw "$($Dockerfile.FullName): signing key '$Name' was not found in a signing-keys directory above the Dockerfile or in $sharedKeys."
+}
+
+# Fails unless the key matches the "<sha256>  <file name>" line in the .sha256 file next to it.
+function Assert-SigningKeyHash([string]$Key) {
+    $hashFile = "$Key.sha256"
+    if (-not (Test-Path -LiteralPath $hashFile -PathType Leaf)) {
+        throw "${Key}: hash file '$hashFile' is missing."
+    }
+
+    $expected = (Get-Content -LiteralPath $hashFile -Raw).Trim()
+    $hash = (Get-FileHash -LiteralPath $Key -Algorithm SHA256).Hash.ToLowerInvariant()
+    $actual = "$hash  $(Split-Path $Key -Leaf)"
+    if ($actual -cne $expected) {
+        throw "${Key}: does not match '$hashFile'. Expected '$expected' but computed '$actual'."
+    }
 }
 
 foreach ($dockerfile in Get-ChildItem $srcRoot -Filter Dockerfile -File -Recurse) {
@@ -76,6 +92,7 @@ foreach ($dockerfile in Get-ChildItem $srcRoot -Filter Dockerfile -File -Recurse
             New-Item -Path $destination -ItemType Directory -Force | Out-Null
             foreach ($keyName in $keyNames) {
                 $key = Find-SigningKey $keyName $dockerfile
+                Assert-SigningKeyHash $key
                 Write-Host " - .signing-keys/${keyName}: $key"
                 Copy-Item -LiteralPath $key -Destination $destination -Force
             }
