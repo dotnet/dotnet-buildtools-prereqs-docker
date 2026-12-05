@@ -22,6 +22,9 @@ stages:
     internalProjectName: ${{ parameters.internalProjectName }}
     publicProjectName: ${{ parameters.publicProjectName }}
     versionsRepoRef: ${{ parameters.versionsRepoRef }}
+    splitDependencyGraph: true
+    customInitSteps:
+    - template: /eng/pipelines/steps/bootstrap-imagebuilder-from-branch.yml@self
     ${{ if and(eq(variables['System.TeamProject'], parameters.publicProjectName), eq(parameters.linuxAmd64Pool, ''))}}:
       linuxAmd64Pool:
         name: NetCore-Public

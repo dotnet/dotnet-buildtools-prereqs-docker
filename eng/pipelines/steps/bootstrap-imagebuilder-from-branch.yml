@@ -1,0 +1,19 @@
+steps:
+- script: git clone --depth 1 -b feature/split-dependency-graph https://github.com/am11/docker-tools.git $(Agent.TempDirectory)/docker-tools
+  displayName: Clone docker-tools branch
+
+- script: echo "##vso[task.setvariable variable=imageNames.imageBuilder]imagebuilder-bootstrap:$(Build.BuildId)"
+  displayName: Set bootstrap ImageBuilder tag
+  condition: eq(variables['Agent.OS'], 'Linux')
+
+- script: docker build -t imagebuilder-bootstrap:$(Build.BuildId) -f $(Agent.TempDirectory)/docker-tools/src/Dockerfile.linux $(Agent.TempDirectory)/docker-tools/src/
+  displayName: Bootstrap ImageBuilder from source (Linux)
+  condition: eq(variables['Agent.OS'], 'Linux')
+
+- powershell: $(engDockerToolsPath)/Install-DotNetSdk.ps1 -Channel "11.0" -InstallPath "$(Build.SourcesDirectory)/.dotnet"
+  displayName: Install .NET SDK (Windows)
+  condition: eq(variables['Agent.OS'], 'Windows_NT')
+
+- powershell: $(Build.SourcesDirectory)/.dotnet/dotnet publish $(Agent.TempDirectory)/docker-tools/src/ImageBuilder/Microsoft.DotNet.ImageBuilder.csproj --self-contained -o $(Build.BinariesDirectory)/.Microsoft.DotNet.ImageBuilder
+  displayName: Bootstrap ImageBuilder from source (Windows)
+  condition: eq(variables['Agent.OS'], 'Windows_NT')
