@@ -1,6 +1,6 @@
 {
   "variables": {
-    "renovateVersion": "45"
+    "renovateVersion": "46"
   },
   "repos": [
     {
