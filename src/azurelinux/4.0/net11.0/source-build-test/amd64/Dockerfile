@@ -40,6 +40,7 @@ RUN dnf update -y \
         gzip \
         libgomp \
         openssl \
+        pam \
         python3 \
         # provides 'useradd', required by Azure DevOps
         shadow-utils \
