@@ -46,6 +46,7 @@ RUN dnf update -y \
         libstdc++ \
         openssl \
         openssl-libs \
+        pam \
         python3 \
         # provides 'useradd', required by Azure DevOps
         shadow-utils \
