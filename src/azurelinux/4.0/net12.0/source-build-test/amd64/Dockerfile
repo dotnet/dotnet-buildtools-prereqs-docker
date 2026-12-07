@@ -46,6 +46,8 @@ RUN dnf update -y \
         libstdc++ \
         openssl \
         openssl-libs \
+        # provides PAM modules/config needed by 'su', required by Azure DevOps
+        pam \
         python3 \
         # provides 'useradd', required by Azure DevOps
         shadow-utils \
