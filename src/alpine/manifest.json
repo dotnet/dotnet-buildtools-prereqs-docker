@@ -162,6 +162,18 @@
         {
           "platforms": [
             {
+              "dockerfile": "src/alpine/3.25/amd64",
+              "os": "linux",
+              "osVersion": "alpine3.25",
+              "tags": {
+                "alpine-3.25-amd64": {}
+              }
+            }
+          ]
+        },
+        {
+          "platforms": [
+            {
               "architecture": "amd64",
               "dockerfile": "src/alpine/edge/helix",
               "os": "linux",
