@@ -7,14 +7,19 @@ steps:
   displayName: Set bootstrap ImageBuilder tag
   condition: eq(variables['Agent.OS'], 'Linux')
 
-# Some agents only have the legacy builder, which doesn't set BUILDPLATFORM or TARGETARCH.
+# Some agents only have the legacy builder, which doesn't provide BUILDPLATFORM or TARGETARCH and can't use an
+# undeclared ARG in FROM, so build natively there.
 - script: |
+    src=$(Agent.TempDirectory)/docker-tools/src
+    dockerfile=$src/Dockerfile.linux
     args=""
     if ! docker buildx version >/dev/null 2>&1; then
       case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; armv7l) arch=arm ;; esac
-      args="--build-arg BUILDPLATFORM=linux/$arch --build-arg TARGETARCH=$arch"
+      sed 's/--platform=\$BUILDPLATFORM //' $dockerfile > $src/Dockerfile.legacy
+      dockerfile=$src/Dockerfile.legacy
+      args="--build-arg TARGETARCH=$arch"
     fi
-    docker build $args -t imagebuilder-bootstrap:$(Build.BuildId) -f $(Agent.TempDirectory)/docker-tools/src/Dockerfile.linux $(Agent.TempDirectory)/docker-tools/src/
+    docker build $args -t imagebuilder-bootstrap:$(Build.BuildId) -f $dockerfile $src/
   displayName: Bootstrap ImageBuilder from source (Linux)
   condition: eq(variables['Agent.OS'], 'Linux')
 
