@@ -17,8 +17,8 @@ ICU_SHA256="${ICU_SHA256:-cb968df3e4d2e87e8b11c49a5d01c787bd13b9545280fc6642f826
 ICU_TAG="${ICU_VERSION/./-}"
 ICU_FILE="${ICU_VERSION/./_}"
 
-OPENSSL_URL="${OPENSSL_URL:-https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz}"
-ICU_URL="${ICU_URL:-https://github.com/unicode-org/icu/releases/download/release-$ICU_TAG/icu4c-$ICU_FILE-src.tgz}"
+OPENSSL_URL="${OPENSSL_URL:-https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/openssl-$OPENSSL_VERSION.tar.gz}"
+ICU_URL="${ICU_URL:-https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/icu4c-$ICU_FILE-src.tgz}"
 
 SDK_ROOT="$(dirname "$OHOS_NDK_HOME")"
 TOOLCHAIN="$OHOS_TOOLCHAIN/bin"

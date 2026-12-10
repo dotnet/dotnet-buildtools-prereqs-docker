@@ -53,7 +53,7 @@ https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-p
 
 The OpenHarmony Public SDK is licensed under the Apache License, Version 2.0.
 The license text is at `/opt/ohos-sdk/LICENSE`; SDK component notices are
-preserved under `/opt/ohos-sdk/linux/*/NOTICE.txt`.
+preserved under `/opt/ohos-sdk/linux/native/NOTICE.txt`.
 
 Third-party notices for OpenSSL, ICU, and the base images are in
 `/opt/ohos-sdk/THIRD-PARTY-NOTICES`.
@@ -71,15 +71,15 @@ Android SDK. Those SDKs have separate licenses and are not redistributed here.
 
 ## Internal mirror / network isolation
 
-The SDK is mirrored and is the default; OpenSSL and ICU use their public release
-URLs. All three downloads are SHA256-pinned and can be redirected to an internal
-mirror without editing the script:
+All three downloads (SDK, OpenSSL, ICU) default to the internal
+`netcorenativeassets` mirror. They remain SHA256-pinned and can be overridden
+with build args; the public upstream URLs remain documented fallbacks:
 
 ```bash
 docker build \
   --build-arg OHOS_SDK_URL=https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/ohos-sdk-windows_linux-public-6.0.tar.gz \
-  --build-arg OPENSSL_URL=https://<storage>/.../openssl-3.3.1.tar.gz \
-  --build-arg ICU_URL=https://<storage>/.../icu4c-75_1-src.tgz \
+  --build-arg OPENSSL_URL=https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/openssl-3.3.1.tar.gz \
+  --build-arg ICU_URL=https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/icu4c-75_1-src.tgz \
   -t azurelinux-4.0-net12.0-cross-openharmony-6.0-amd64 .
 ```
 
@@ -94,7 +94,9 @@ The directory path produces the tag:
 azurelinux-4.0-net12.0-cross-openharmony-6.0-amd64
 ```
 
-The image pins the exact SDK version `6.0.0.47` even though the tag uses the
+The 6.0 SDK is intentional for the 11.0 runtime-community leg; the 7.0 SDK is a
+separate validation axis and would need its own image tag/build. The image pins
+the exact SDK version `6.0.0.47` even though the tag uses the
 major/minor `6.0` name.
 
 ## Build
