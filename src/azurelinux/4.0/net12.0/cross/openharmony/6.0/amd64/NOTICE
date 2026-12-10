@@ -11,7 +11,7 @@ SDK source (internal mirror, used by the image build):
 Public upstream fallback:
   https://repo.huaweicloud.com/openharmony/os/6.0-Release/ohos-sdk-windows_linux-public.tar.gz
 
-The image also contains static OpenSSL 3.3.1 and ICU 75.1 builds and the
+The image also contains static OpenSSL 3.5.10 and ICU 75.1 builds and the
 aarch64-linux-ohos toolchain wrappers. See THIRD-PARTY-NOTICES for details.
 
 Only the native SDK component is retained in this image. Its notice is

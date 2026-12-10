@@ -15,15 +15,15 @@ License:
 Component notices:
   /opt/ohos-sdk/linux/native/NOTICE.txt
 
-OpenSSL 3.3.1
+OpenSSL 3.5.10
 -------------
 Source (internal mirror):
-  https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/openssl-3.3.1.tar.gz
+  https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
 
 Public upstream fallback:
-  https://github.com/openssl/openssl/releases/download/openssl-3.3.1/openssl-3.3.1.tar.gz
+  https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
 SHA256:
-  777cd596284c883375a2a7a11bf5d2786fc5413255efab20c50d6ffe6d020b7e
+  809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
 License:
   Apache License, Version 2.0
 License copy:

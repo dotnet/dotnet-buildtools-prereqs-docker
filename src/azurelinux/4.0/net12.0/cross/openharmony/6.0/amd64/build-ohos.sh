@@ -9,15 +9,15 @@ set -euo pipefail
 
 OHOS_SDK_URL="${OHOS_SDK_URL:-https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/ohos-sdk-windows_linux-public-6.0.tar.gz}"
 OHOS_SDK_SHA="${OHOS_SDK_SHA:-a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e}"
-OPENSSL_VERSION="${OPENSSL_VERSION:-3.3.1}"
-OPENSSL_SHA256="${OPENSSL_SHA256:-777cd596284c883375a2a7a11bf5d2786fc5413255efab20c50d6ffe6d020b7e}"
+OPENSSL_VERSION="${OPENSSL_VERSION:-3.5.10}"
+OPENSSL_SHA256="${OPENSSL_SHA256:-809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03}"
 ICU_VERSION="${ICU_VERSION:-75.1}"
 ICU_SHA256="${ICU_SHA256:-cb968df3e4d2e87e8b11c49a5d01c787bd13b9545280fc6642f826527618caef}"
 
 ICU_TAG="${ICU_VERSION/./-}"
 ICU_FILE="${ICU_VERSION/./_}"
 
-OPENSSL_URL="${OPENSSL_URL:-https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/openssl-$OPENSSL_VERSION.tar.gz}"
+OPENSSL_URL="${OPENSSL_URL:-https://github.com/openssl/openssl/releases/download/openssl-$OPENSSL_VERSION/openssl-$OPENSSL_VERSION.tar.gz}"
 ICU_URL="${ICU_URL:-https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/icu4c-$ICU_FILE-src.tgz}"
 
 SDK_ROOT="$(dirname "$OHOS_NDK_HOME")"
@@ -152,10 +152,14 @@ curl "${CURL_OPTS[@]}" "$OPENSSL_URL" -o "$WORK/openssl.tar.gz"
 echo "$OPENSSL_SHA256  $WORK/openssl.tar.gz" | sha256sum -c -
 tar -xzf "$WORK/openssl.tar.gz" -C "$WORK" --no-same-owner
 cd "$WORK/openssl-$OPENSSL_VERSION"
+# OpenSSL only defines OPENSSL_PIC for a shared build. Without it the static
+# libcrypto linked into the OpenHarmony crypto shim corrupts the heap under
+# parallel RSA keygen/export. Build shared (the static .a files are still
+# installed and are what the shim links; the .so files are not required).
 ./Configure linux-aarch64 \
     --cross-compile-prefix="$TOOLCHAIN/aarch64-linux-ohos-" \
     --prefix="$OHOS_ASSETS/openssl" --openssldir="$OHOS_ASSETS/openssl/ssl" --libdir=lib \
-    no-shared no-tests no-async no-apps -fPIC
+    shared no-tests no-async no-apps -fPIC
 make -j"$(nproc)"
 make install_sw
 install -m 0644 "$WORK/openssl-$OPENSSL_VERSION/LICENSE.txt" "$OHOS_ASSETS/openssl/LICENSE.txt"
