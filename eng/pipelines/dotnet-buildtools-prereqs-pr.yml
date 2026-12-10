@@ -6,6 +6,7 @@ pr:
   paths:
     include:
     - src/*
+    - eng/*
 
 variables:
 - template: variables/common.yml

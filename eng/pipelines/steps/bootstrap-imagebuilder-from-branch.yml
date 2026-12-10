@@ -1,0 +1,38 @@
+steps:
+- script: git clone --depth 1 -b feature/split-dependency-graph https://github.com/am11/docker-tools.git $(Agent.TempDirectory)/docker-tools
+  displayName: Clone docker-tools branch
+  condition: eq(variables['Agent.OS'], 'Linux')
+
+- script: echo "##vso[task.setvariable variable=imageNames.imageBuilder]imagebuilder-bootstrap:$(Build.BuildId)"
+  displayName: Set bootstrap ImageBuilder tag
+  condition: eq(variables['Agent.OS'], 'Linux')
+
+# Some agents only have the legacy builder, which doesn't provide BUILDPLATFORM or TARGETARCH and can't use an
+# undeclared ARG in FROM, so build natively there.
+- script: |
+    src=$(Agent.TempDirectory)/docker-tools/src
+    dockerfile=$src/Dockerfile.linux
+    args=""
+    if ! docker buildx version >/dev/null 2>&1; then
+      case "$(uname -m)" in x86_64) arch=amd64 ;; aarch64) arch=arm64 ;; armv7l) arch=arm ;; esac
+      sed 's/--platform=\$BUILDPLATFORM //' $dockerfile > $src/Dockerfile.legacy
+      dockerfile=$src/Dockerfile.legacy
+      args="--build-arg TARGETARCH=$arch"
+    fi
+    docker build $args -t imagebuilder-bootstrap:$(Build.BuildId) -f $dockerfile $src/
+  displayName: Bootstrap ImageBuilder from source (Linux)
+  condition: eq(variables['Agent.OS'], 'Linux')
+
+# Splitting only affects Linux jobs, so Windows jobs use the published ImageBuilder like the default setup.
+- powershell: $(engDockerToolsPath)/Invoke-WithRetry.ps1 "docker pull $(imageNames.imageBuilder)"
+  displayName: Pull Image Builder (Windows)
+  condition: eq(variables['Agent.OS'], 'Windows_NT')
+- script: docker create --name setupImageBuilder-$(Build.BuildId)-$(System.JobId) $(imageNames.imageBuilder)
+  displayName: Create Setup Container (Windows)
+  condition: eq(variables['Agent.OS'], 'Windows_NT')
+- script: docker cp setupImageBuilder-$(Build.BuildId)-$(System.JobId):/image-builder $(Build.BinariesDirectory)/.Microsoft.DotNet.ImageBuilder
+  displayName: Copy Image Builder (Windows)
+  condition: eq(variables['Agent.OS'], 'Windows_NT')
+- script: docker rm -f setupImageBuilder-$(Build.BuildId)-$(System.JobId)
+  displayName: Cleanup Setup Container (Windows)
+  condition: and(always(), eq(variables['Agent.OS'], 'Windows_NT'))
