@@ -3,11 +3,11 @@ FROM ubuntu.azurecr.io/ubuntu:26.04
 # Use the approved Azure-hosted Ubuntu mirror (per Network Isolation team guidance).
 RUN find /etc/apt -type f \( -name '*.sources' -o -name '*.list' \) -exec sed -i 's|//archive\.ubuntu\.com|//azure.archive.ubuntu.com|g' {} +
 
-ENV POWERSHELL_VERSION=7.7.0
+ENV POWERSHELL_VERSION=7.7.1
 # SHA256 of powershell-${POWERSHELL_VERSION}-linux-x64.tar.gz
-ENV POWERSHELL_SHA256_X64=c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb
+ENV POWERSHELL_SHA256_X64=a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb
 # SHA256 of powershell-${POWERSHELL_VERSION}-linux-arm64.tar.gz
-ENV POWERSHELL_SHA256_ARM64=e59c89776eaa59790d44b3edd14277435225ab08b6e7603763101b89de83d935
+ENV POWERSHELL_SHA256_ARM64=e406d329edfec0a7c14b97acfce69c58365a4c709c8b682f1b4f71c0988d8ea1
 
 # Install the base toolchain we need to build anything (clang, cmake, make and the like)
 # this does not include libraries that we need to compile different projects, we'd like

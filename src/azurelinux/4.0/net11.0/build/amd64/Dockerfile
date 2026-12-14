@@ -6,9 +6,9 @@ FROM mcr.microsoft.com/azurelinux/core:4
 # ambient 'dotnet', and arcade prepends the repo-local SDK to PATH for every step after the
 # build, so pwsh would then fail to start with a major-version mismatch
 # ("You must install or update .NET to run this application").
-ENV POWERSHELL_VERSION=7.7.0
+ENV POWERSHELL_VERSION=7.7.1
 # SHA256 of powershell-${POWERSHELL_VERSION}-linux-x64.tar.gz
-ENV POWERSHELL_SHA256=c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb
+ENV POWERSHELL_SHA256=a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb
 
 # SHA-1 signatures are disabled by default in Azure Linux 4.0, but strong-name signing needs them.
 ENV OPENSSL_ENABLE_SHA1_SIGNATURES=1

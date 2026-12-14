@@ -1,8 +1,8 @@
 FROM library/gcc:16-trixie
 
-ENV POWERSHELL_VERSION=7.7.0
+ENV POWERSHELL_VERSION=7.7.1
 # SHA256 of powershell-${POWERSHELL_VERSION}-linux-x64.tar.gz
-ENV POWERSHELL_SHA256=c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb
+ENV POWERSHELL_SHA256=a65a8c81e51dbc4d4f492c737b0a0c635444107748bfb470b04819932dde79eb
 
 # Use Azure-hosted Debian mirror (required in network-restricted Azure build environments)
 RUN find /etc/apt -maxdepth 2 \( -name "*.list" -o -name "*.sources" \) \
