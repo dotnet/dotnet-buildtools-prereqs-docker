@@ -6,9 +6,9 @@ FROM mcr.microsoft.com/azurelinux/core:4
 # ambient 'dotnet', and arcade prepends the repo-local SDK to PATH for every step after the
 # build, so pwsh would then fail to start with a major-version mismatch
 # ("You must install or update .NET to run this application").
-ENV POWERSHELL_VERSION=7.6.9
+ENV POWERSHELL_VERSION=7.7.0
 # SHA256 of powershell-${POWERSHELL_VERSION}-linux-x64.tar.gz
-ENV POWERSHELL_SHA256=1da6d6d6035d651f20e70ddee7c4c15ac6ab8b9fb40ee92240d91263f28a884b
+ENV POWERSHELL_SHA256=c89d9c682d2c403dfe726f3df948e359675235a5bd6fab535776de69729ca0cb
 
 # SHA-1 signatures are disabled by default in Azure Linux 4.0, but strong-name signing needs them.
 ENV OPENSSL_ENABLE_SHA1_SIGNATURES=1
@@ -23,6 +23,7 @@ RUN dnf update -y && \
         # added to ensure latest patches over the base image
         curl \
         git \
+        gnupg2 \
         gzip \
         icu \
         nodejs24 \
@@ -48,7 +49,8 @@ RUN curl -L "https://github.com/PowerShell/PowerShell/releases/download/v${POWER
     && rm -f /tmp/powershell.tar.gz
 
 RUN ln -sf /usr/bin/node-24 /usr/bin/node && \
-    ln -sf /usr/bin/npm-24 /usr/bin/npm
+    ln -sf /usr/bin/npm-24 /usr/bin/npm && \
+    ln -sf /usr/bin/npx-24 /usr/bin/npx
 
 # Registry npm installs pull from; defaults to the Microsoft public npm proxy.
 # Internal builds override NPM_REGISTRY with the dotnet-public-npm Azure Artifacts feed and set NPM_TOKEN.

@@ -1,9 +1,9 @@
 # escape=`
 FROM mcr.microsoft.com/windows/servercore:ltsc2019 AS installer
 
-ENV POWERSHELL_VERSION=7.6.9
+ENV POWERSHELL_VERSION=7.7.0
 # SHA256 of PowerShell-${POWERSHELL_VERSION}-win-x64.zip
-ENV POWERSHELL_SHA256=ce7484804c0f0ad4dda10c958e71acdaf7eebfb22505c1b480f89e0e9f1da94d
+ENV POWERSHELL_SHA256=7c74e03b20a75b59715847439d046a6214b1863ee79b187872980f139bb4a05f
 
 SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"]
 
@@ -60,7 +60,7 @@ RUN pwsh -Command " `
             echo \"Failed to create Python virtual environment\"; `
             exit 1; `
         } `
-        & pip download --no-deps --index-url $helixFeed --extra-index-url $env:PIP_INDEX_URL helix-scripts; `
+        & pip download --no-deps --no-cache-dir --index-url $helixFeed --extra-index-url $env:PIP_INDEX_URL helix-scripts; `
         if ($LASTEXITCODE -ne 0) { `
             echo \"Failed to download Helix scripts\"; `
             exit 1; `
@@ -74,7 +74,8 @@ RUN pwsh -Command " `
                 } `
             }; `
         popd; `
-        Remove-Item -Recurse -Force $helixTemp;"
+        & cmd.exe /c rmdir /s /q C:\helixtmp; `
+        if ($LASTEXITCODE -ne 0) { throw 'Failed to remove Helix temporary directory' }"
 
 FROM mcr.microsoft.com/windows/nanoserver:1809
 
