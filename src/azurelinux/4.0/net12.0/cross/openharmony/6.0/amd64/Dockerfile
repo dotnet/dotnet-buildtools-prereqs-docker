@@ -5,13 +5,14 @@
 # copied into /opt/ohos-sdk.
 FROM mcr.microsoft.com/dotnet-buildtools/prereqs:azurelinux-4.0-net12.0-crossdeps-builder-amd64 AS builder
 
-# Allow the three source downloads to come from an internal mirror. The SDK is
-# mirrored by default; OpenSSL and ICU use their public release URLs.
+# Allow the three source downloads to come from an internal mirror. The SDK and
+# ICU are mirrored by default; OpenSSL 3.5.10 is fetched from its public release
+# URL until the mirror carries it (the 3.5.10 mirror upload is a follow-up).
 ARG OHOS_SDK_URL=https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/ohos-sdk-windows_linux-public-6.0.tar.gz
 ARG OHOS_SDK_SHA=a315834ac133625efc912bd078f3e2b2550868d04aef1b5aa4f9679c8b3c9d8e
-ARG OPENSSL_URL=https://github.com/openssl/openssl/releases/download/openssl-3.3.1/openssl-3.3.1.tar.gz
-ARG OPENSSL_SHA256=777cd596284c883375a2a7a11bf5d2786fc5413255efab20c50d6ffe6d020b7e
-ARG ICU_URL=https://github.com/unicode-org/icu/releases/download/release-75-1/icu4c-75_1-src.tgz
+ARG OPENSSL_URL=https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
+ARG OPENSSL_SHA256=809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03
+ARG ICU_URL=https://netcorenativeassets.blob.core.windows.net/resource-packages/external/OpenHarmony/icu4c-75_1-src.tgz
 ARG ICU_SHA256=cb968df3e4d2e87e8b11c49a5d01c787bd13b9545280fc6642f826527618caef
 
 # The SDK is extracted with a Python helper that recreates the zip symlinks.

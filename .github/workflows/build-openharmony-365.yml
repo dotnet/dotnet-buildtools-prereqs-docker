@@ -1,0 +1,49 @@
+name: build openharmony openssl 3.6.5 image
+
+# Fork-only image build. Keeps dotnet/dotnet-buildtools-prereqs-docker
+# untouched; publishes to the fork's GHCR namespace for local CI use.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch containing the OpenSSL 3.6.5 image changes"
+        default: "openssl-3.6.5"
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: src/azurelinux/4.0/net12.0/cross/openharmony/6.0/amd64
+          file: src/azurelinux/4.0/net12.0/cross/openharmony/6.0/amd64/Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          tags: ghcr.io/springmin/dotnet-buildtools-prereqs:openharmony-6.0-openssl3.6.5
+
+      - name: Show digest
+        run: |
+          echo "digest=${{ steps.build.outputs.digest }}"
+          echo "image=ghcr.io/springmin/dotnet-buildtools-prereqs:openharmony-6.0-openssl3.6.5"
