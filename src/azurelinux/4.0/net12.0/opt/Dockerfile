@@ -32,11 +32,11 @@ RUN wget https://releases.llvm.org/release-keys.asc && \
     gpg --import release-keys.asc && \
     rm release-keys.asc && \
 # 2. Download llvm sources and signature, and verify signature
-    LLVM_VERSION=23.1.6 && \
+    LLVM_VERSION=23.1.8 && \
     wget -O llvm-project.src.tar.xz.sig https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/llvm-project-${LLVM_VERSION}.src.tar.xz.sig && \
-    echo "08b4a9ccba92e82e50b9efaf4f1c832d071b708e073308d6d72472e879366d80 llvm-project.src.tar.xz.sig" | sha256sum -c && \
+    echo "b28945d031922f7231c062f5a0b0bcfb2c21d6bf0f899cbce7dab26f48bcdbdd llvm-project.src.tar.xz.sig" | sha256sum -c && \
     wget -O llvm-project.src.tar.xz https://github.com/llvm/llvm-project/releases/download/llvmorg-${LLVM_VERSION}/llvm-project-${LLVM_VERSION}.src.tar.xz && \
-    echo "d3b86ab29cfb4445a6652e5c2642ccc75e04e38084dde3701d323320f35a31da llvm-project.src.tar.xz" | sha256sum -c && \
+    echo "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433 llvm-project.src.tar.xz" | sha256sum -c && \
     gpg --verify llvm-project.src.tar.xz.sig && \
     rm llvm-project.src.tar.xz.sig
 
